@@ -1,0 +1,1917 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="교보문고 링크로 도서 정보를 읽어와 독서 기간별로 달력에 예쁘게 기록해주는 에디토리얼 독서기록 홈페이지입니다.">
+  <title>서향 (書香) - 에디토리얼 독서 달력</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  
+  <style>
+    /* Kami Design System Tokens */
+    :root {
+      --kami-bg: #FAF8F5; /* Warm parchment paper */
+      --kami-bg-darker: #F2EDE4;
+      --kami-card-bg: #FFFFFF;
+      --kami-text-main: #2C353F; /* Soft charcoal */
+      --kami-text-muted: #64748B;
+      --kami-text-light: #94A3B8;
+      --kami-accent: #1B365D; /* Ink blue */
+      --kami-accent-hover: #0F223F;
+      --kami-accent-light: #F0F4F8;
+      --kami-accent-rgb: 27, 54, 93;
+      --kami-border: #E6E2D9; /* Warm grey-beige border */
+      --kami-border-hover: #D1CABF;
+      --kami-shadow-whisper: 0 12px 36px -12px rgba(27, 54, 93, 0.08), 0 2px 8px -2px rgba(27, 54, 93, 0.04);
+      --kami-shadow-ring: 0 0 0 1px rgba(27, 54, 93, 0.05), 0 4px 12px rgba(27, 54, 93, 0.06);
+      --font-serif: 'Playfair Display', Georgia, 'Times New Roman', serif;
+      --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+      --radius-sm: 4px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Base Reset & Styles */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background-color: var(--kami-bg);
+      color: var(--kami-text-main);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      padding: 2rem 1.5rem;
+    }
+    
+    /* Elegant Container layout */
+    .container {
+      max-width: 1300px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 2.5rem;
+    }
+
+    /* Header Styling */
+    header {
+      text-align: center;
+      padding: 2.5rem 1.5rem;
+      border-bottom: 1px double var(--kami-border);
+      margin-bottom: 1rem;
+      position: relative;
+    }
+    header h1 {
+      font-family: var(--font-serif);
+      font-size: 3rem;
+      font-weight: 700;
+      color: var(--kami-accent);
+      letter-spacing: -0.05em;
+      margin-bottom: 0.5rem;
+    }
+    header h1 span.subtitle-han {
+      font-size: 1.8rem;
+      font-weight: 400;
+      color: var(--kami-text-muted);
+      margin-left: 0.5rem;
+      font-family: var(--font-serif);
+    }
+    header p {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 1.1rem;
+      color: var(--kami-text-muted);
+    }
+
+    /* Main Grid Layout */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 2rem;
+      align-items: start;
+    }
+    @media (max-width: 1024px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Card styling (Paper style) */
+    .paper-card {
+      background-color: var(--kami-card-bg);
+      border: 1px solid var(--kami-border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--kami-shadow-whisper);
+      padding: 2rem;
+      transition: var(--transition);
+    }
+    .paper-card:hover {
+      border-color: var(--kami-border-hover);
+    }
+    .card-title {
+      font-family: var(--font-serif);
+      font-size: 1.4rem;
+      font-weight: 600;
+      color: var(--kami-accent);
+      margin-bottom: 1.5rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--kami-bg-darker);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Form styling */
+    .form-group {
+      margin-bottom: 1.2rem;
+    }
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--kami-text-muted);
+      margin-bottom: 0.4rem;
+    }
+    .form-input {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border: 1px solid var(--kami-border);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-sans);
+      font-size: 0.95rem;
+      color: var(--kami-text-main);
+      background-color: var(--kami-bg);
+      transition: var(--transition);
+    }
+    .form-input:focus {
+      outline: none;
+      border-color: var(--kami-accent);
+      background-color: var(--kami-card-bg);
+      box-shadow: 0 0 0 2px rgba(27, 54, 93, 0.1);
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    /* Elegant Button */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 0.8rem 1.5rem;
+      background-color: var(--kami-accent);
+      color: #ffffff;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-sans);
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+      gap: 0.5rem;
+    }
+    .btn:hover {
+      background-color: var(--kami-accent-hover);
+    }
+    .btn:disabled {
+      background-color: var(--kami-text-light);
+      cursor: not-allowed;
+    }
+    .btn-secondary {
+      background-color: transparent;
+      color: var(--kami-accent);
+      border: 1px solid var(--kami-accent);
+    }
+    .btn-secondary:hover {
+      background-color: var(--kami-accent-light);
+    }
+    .btn-danger {
+      background-color: #ef4444;
+    }
+    .btn-danger:hover {
+      background-color: #dc2626;
+    }
+
+    /* Loader */
+    .loader-container {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: 1.5rem 0;
+      gap: 0.8rem;
+    }
+    .loader {
+      border: 3px solid var(--kami-border);
+      border-top: 3px solid var(--kami-accent);
+      border-radius: 50%;
+      width: 32px;
+      height: 32px;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .loader-text {
+      font-size: 0.85rem;
+      color: var(--kami-text-muted);
+      font-family: var(--font-serif);
+      font-style: italic;
+    }
+
+    /* Preview Card */
+    #book-preview-section {
+      display: none;
+      margin-top: 1.5rem;
+      padding-top: 1.5rem;
+      border-top: 2px dashed var(--kami-border);
+      animation: fadeIn 0.3s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .preview-card-wrapper {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1.2rem;
+    }
+    .preview-cover-wrapper {
+      width: 90px;
+      height: 130px;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      box-shadow: var(--kami-shadow-ring);
+      border: 1px solid var(--kami-border);
+      background-color: var(--kami-bg-darker);
+      flex-shrink: 0;
+      position: relative;
+    }
+    .preview-cover {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .preview-info {
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .preview-tag {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--kami-accent);
+      background-color: var(--kami-accent-light);
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      align-self: start;
+    }
+    
+    /* Star Rating Widget */
+    .rating-container {
+      display: flex;
+      gap: 0.3rem;
+    }
+    .star-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 1.5rem;
+      color: var(--kami-border);
+      transition: var(--transition);
+    }
+    .star-btn.active {
+      color: #FBBF24;
+    }
+
+    /* Calendar View Styling */
+    .calendar-container {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+    .calendar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.5rem 0;
+    }
+    .calendar-header h2 {
+      font-family: var(--font-serif);
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--kami-accent);
+    }
+    .calendar-nav {
+      display: flex;
+      gap: 0.5rem;
+    }
+    .nav-btn {
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--kami-border);
+      background-color: var(--kami-card-bg);
+      border-radius: 50%;
+      cursor: pointer;
+      transition: var(--transition);
+      color: var(--kami-accent);
+    }
+    .nav-btn:hover {
+      border-color: var(--kami-accent);
+      background-color: var(--kami-accent-light);
+    }
+    
+    /* Calendar Grid */
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      border: 1px solid var(--kami-border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: var(--kami-shadow-whisper);
+      background-color: var(--kami-card-bg);
+    }
+    .weekday-header {
+      grid-column: span 7;
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      background-color: var(--kami-bg-darker);
+      border-bottom: 1px solid var(--kami-border);
+      text-align: center;
+      font-weight: 600;
+      font-size: 0.85rem;
+      color: var(--kami-text-muted);
+    }
+    .weekday-cell {
+      padding: 0.8rem 0.2rem;
+    }
+    .weekday-cell.sunday { color: #EF4444; }
+    .weekday-cell.saturday { color: #3B82F6; }
+
+    /* Day Cell */
+    .day-cell {
+      min-height: 120px;
+      border-right: 1px solid var(--kami-border);
+      border-bottom: 1px solid var(--kami-border);
+      padding: 0.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      position: relative;
+      cursor: pointer;
+      transition: var(--transition);
+      background-color: var(--kami-card-bg);
+    }
+    .day-cell:nth-child(7n) {
+      border-right: none;
+    }
+    .day-cell:hover {
+      background-color: var(--kami-bg);
+    }
+    .day-cell.outside {
+      background-color: #fafaf8;
+      opacity: 0.4;
+    }
+    .day-cell.today {
+      background-color: rgba(27, 54, 93, 0.03);
+    }
+    .day-cell.today .day-number {
+      background-color: var(--kami-accent);
+      color: #ffffff;
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      font-weight: 700;
+    }
+    .day-number {
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--kami-text-muted);
+      align-self: flex-end;
+    }
+    .day-cell.sunday .day-number { color: #EF4444; }
+    .day-cell.saturday .day-number { color: #3B82F6; }
+    .day-cell.today.sunday .day-number { color: #ffffff; }
+    .day-cell.today.saturday .day-number { color: #ffffff; }
+
+    /* Book items on day cell */
+    .day-books-container {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex-grow: 1;
+      overflow-y: auto;
+      max-height: 90px;
+    }
+    /* Tiny book badge inside calendar cell */
+    .calendar-book-badge {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background-color: var(--kami-bg-darker);
+      border: 1px solid var(--kami-border);
+      border-radius: 4px;
+      padding: 2px 4px;
+      font-size: 0.75rem;
+      color: var(--kami-text-main);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      transition: var(--transition);
+    }
+    .calendar-book-badge:hover {
+      border-color: var(--kami-accent);
+      background-color: var(--kami-accent-light);
+    }
+    .calendar-book-badge img {
+      width: 14px;
+      height: 20px;
+      object-fit: cover;
+      border-radius: 1px;
+      flex-shrink: 0;
+    }
+    .calendar-book-badge span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 500;
+    }
+
+    /* Overall Statistics block */
+    .stats-block {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      margin-top: 1rem;
+      border-top: 1px solid var(--kami-border);
+      padding-top: 1.5rem;
+    }
+    .stat-item {
+      text-align: center;
+    }
+    .stat-value {
+      font-family: var(--font-serif);
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--kami-accent);
+    }
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--kami-text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    /* Book List View (Bottom Section) */
+    .book-list-section {
+      margin-top: 1rem;
+    }
+    .list-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+    .list-title {
+      font-family: var(--font-serif);
+      font-size: 1.8rem;
+      color: var(--kami-accent);
+    }
+    .list-controls {
+      display: flex;
+      gap: 0.5rem;
+    }
+    .sort-select {
+      padding: 0.4rem 0.8rem;
+      border: 1px solid var(--kami-border);
+      background-color: var(--kami-card-bg);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+      color: var(--kami-text-main);
+      cursor: pointer;
+    }
+    
+    .book-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1.5rem;
+    }
+    
+    /* Book Card item */
+    .book-card {
+      display: flex;
+      gap: 1.2rem;
+      align-items: start;
+    }
+    .book-card-cover {
+      width: 85px;
+      height: 120px;
+      border-radius: var(--radius-sm);
+      box-shadow: var(--kami-shadow-ring);
+      border: 1px solid var(--kami-border);
+      background-color: var(--kami-bg-darker);
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+    .book-card-details {
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      overflow: hidden;
+    }
+    .book-card-title {
+      font-family: var(--font-serif);
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--kami-accent);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .book-card-author {
+      font-size: 0.85rem;
+      color: var(--kami-text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .book-card-dates {
+      font-size: 0.75rem;
+      color: var(--kami-text-light);
+      font-family: var(--font-sans);
+    }
+    .book-card-stars {
+      color: #FBBF24;
+      font-size: 0.85rem;
+    }
+    .book-card-notes {
+      font-size: 0.8rem;
+      color: var(--kami-text-muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin-top: 0.3rem;
+      font-style: italic;
+    }
+    .book-card-actions {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
+    .action-link {
+      font-size: 0.75rem;
+      color: var(--kami-accent);
+      text-decoration: underline;
+      cursor: pointer;
+      background: none;
+      border: none;
+    }
+    .action-link.danger {
+      color: #EF4444;
+    }
+
+    /* Modal dialog styling */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(27, 54, 93, 0.4);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+    .modal-content {
+      background-color: var(--kami-card-bg);
+      border: 1px solid var(--kami-border);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 20px 50px -12px rgba(27, 54, 93, 0.25);
+      max-width: 550px;
+      width: 100%;
+      animation: modalSlide 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      overflow: hidden;
+    }
+    @keyframes modalSlide {
+      from { transform: scale(0.9) translateY(20px); opacity: 0; }
+      to { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    
+    .modal-header {
+      padding: 1.5rem 2rem;
+      background-color: var(--kami-bg);
+      border-bottom: 1px solid var(--kami-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-header h3 {
+      font-family: var(--font-serif);
+      font-size: 1.5rem;
+      color: var(--kami-accent);
+    }
+    .close-modal-btn {
+      background: none;
+      border: none;
+      font-size: 1.5rem;
+      cursor: pointer;
+      color: var(--kami-text-muted);
+      transition: var(--transition);
+    }
+    .close-modal-btn:hover {
+      color: var(--kami-accent);
+    }
+    
+    .modal-body {
+      padding: 2rem;
+    }
+    .modal-detail-wrapper {
+      display: flex;
+      gap: 2rem;
+    }
+    @media (max-width: 480px) {
+      .modal-detail-wrapper {
+        flex-direction: column;
+        align-items: center;
+      }
+    }
+    .modal-cover {
+      width: 140px;
+      height: 200px;
+      object-fit: cover;
+      border-radius: var(--radius-sm);
+      box-shadow: var(--kami-shadow-ring);
+      border: 1px solid var(--kami-border);
+      background-color: var(--kami-bg-darker);
+    }
+    .modal-info {
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+    .modal-book-title {
+      font-family: var(--font-serif);
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--kami-accent);
+      line-height: 1.25;
+    }
+    .modal-book-author {
+      font-size: 1.05rem;
+      color: var(--kami-text-muted);
+    }
+    .modal-rating {
+      color: #FBBF24;
+      font-size: 1.2rem;
+    }
+    .modal-section-title {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--kami-text-light);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-top: 1rem;
+      margin-bottom: 0.2rem;
+    }
+    .modal-period {
+      font-size: 0.9rem;
+      color: var(--kami-text-main);
+    }
+    .modal-notes {
+      font-size: 0.95rem;
+      color: var(--kami-text-main);
+      background-color: var(--kami-bg);
+      padding: 1rem;
+      border-radius: var(--radius-sm);
+      border-left: 3px solid var(--kami-accent);
+      font-style: italic;
+      white-space: pre-wrap;
+    }
+    .modal-footer {
+      padding: 1.5rem 2rem;
+      border-top: 1px solid var(--kami-border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.8rem;
+      background-color: var(--kami-bg);
+    }
+
+    /* SVG Icons Utilities */
+    .icon {
+      width: 1.2em;
+      height: 1.2em;
+      vertical-align: middle;
+      fill: currentColor;
+    }
+    
+    .manual-toggle-btn {
+      font-size: 0.8rem;
+      color: var(--kami-accent);
+      cursor: pointer;
+      text-decoration: underline;
+      background: none;
+      border: none;
+      margin-top: 0.5rem;
+    }
+
+    /* Instagram Style Header */
+    .ig-header {
+      display: flex;
+      gap: 3rem;
+      align-items: center;
+      padding: 1.5rem 1rem 2.5rem 1rem;
+      border-bottom: 1px solid var(--kami-border);
+      max-width: 900px;
+      margin: 0 auto 1rem auto;
+    }
+    @media (max-width: 600px) {
+      .ig-header {
+        flex-direction: column;
+        gap: 1.5rem;
+        text-align: center;
+      }
+    }
+    .ig-avatar-container {
+      position: relative;
+      flex-shrink: 0;
+    }
+    .ig-avatar-ring {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      padding: 3px;
+      background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--kami-shadow-whisper);
+    }
+    .ig-avatar {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 3px solid var(--kami-bg);
+      object-fit: cover;
+      background-color: var(--kami-bg-darker);
+    }
+    .ig-profile-info {
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+    }
+    .ig-row-1 {
+      display: flex;
+      align-items: center;
+      gap: 1.2rem;
+      flex-wrap: wrap;
+    }
+    @media (max-width: 600px) {
+      .ig-row-1 {
+        justify-content: center;
+      }
+    }
+    .ig-username {
+      font-size: 1.4rem;
+      font-weight: 500;
+      color: var(--kami-text-main);
+      font-family: var(--font-sans);
+    }
+    .ig-btn-edit {
+      padding: 0.4rem 1rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background-color: var(--kami-bg-darker);
+      border: 1px solid var(--kami-border);
+      border-radius: 8px;
+      color: var(--kami-text-main);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .ig-btn-edit:hover {
+      background-color: var(--kami-border);
+    }
+    .ig-icon-settings {
+      color: var(--kami-text-muted);
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+    }
+    .ig-icon-settings:hover {
+      color: var(--kami-text-main);
+    }
+    .ig-row-2 {
+      display: flex;
+      gap: 2rem;
+      font-size: 0.95rem;
+      color: var(--kami-text-main);
+    }
+    @media (max-width: 600px) {
+      .ig-row-2 {
+        justify-content: center;
+        gap: 1.5rem;
+      }
+    }
+    .ig-stat {
+      font-size: 0.95rem;
+      color: var(--kami-text-muted);
+    }
+    .ig-stat span {
+      font-weight: 700;
+      color: var(--kami-accent);
+    }
+    .ig-row-3 {
+      font-size: 0.9rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      color: var(--kami-text-main);
+    }
+    @media (max-width: 600px) {
+      .ig-row-3 {
+        align-items: center;
+      }
+    }
+    .ig-bio-name {
+      font-weight: 700;
+      font-family: var(--font-serif);
+      font-size: 1.1rem;
+      color: var(--kami-accent);
+      margin-bottom: 0.1rem;
+    }
+    .ig-bio-link {
+      color: #00376b;
+      text-decoration: none;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      margin-top: 0.2rem;
+    }
+    .ig-bio-link:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  
+  <!-- Instagram Style Header -->
+  <div class="ig-header">
+    <div class="ig-avatar-container">
+      <div class="ig-avatar-ring">
+        <img src="book_profile.png" alt="서향 프로필" class="ig-avatar" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22100%22 height=%22100%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2248%22 fill=%22%23eae6dc%22/><text x=%2250%25%22 y=%2250%25%22 font-family=%22serif%22 font-size=%2214%22 fill=%22%237a766c%22 text-anchor=%22middle%22 dominant-baseline=%22middle%22>書香</text></svg>'">
+      </div>
+    </div>
+    
+    <div class="ig-profile-info">
+      <div class="ig-row-1">
+        <span class="ig-username">seohyang_archive</span>
+        <button class="ig-btn-edit" id="ig-add-btn">도서 등록하기</button>
+        <span class="ig-icon-settings" title="설정" onclick="alert('서향 아카이브 설정 - LocalStorage가 정상 작동 중입니다.')">
+          <svg class="icon" viewBox="0 0 24 24" style="fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"></path></svg>
+        </span>
+      </div>
+      
+      <div class="ig-row-2">
+        <div class="ig-stat">기록 <span id="ig-posts-count">0</span></div>
+        <div class="ig-stat">독서 중 <span id="ig-active-count">0</span></div>
+        <div class="ig-stat">완독 <span id="ig-completed-count">0</span></div>
+      </div>
+      
+      <div class="ig-row-3">
+        <div class="ig-bio-name">서향 (書香) | 감성 아카이브</div>
+        <div>📖 일상 속 책의 향기를 담는 나만의 독서 캘린더</div>
+        <div>✨ 교보문고 도서 링크 자동 크롤링 & 달력 연동</div>
+        <div>🏷️ #북스타그램 #독서기록 #서향캘린더</div>
+        <a href="https://product.kyobobook.co.kr" class="ig-bio-link" target="_blank">
+          <svg class="icon" viewBox="0 0 24 24" style="fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"></path></svg>
+          kyobobook.co.kr
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Grid Layout -->
+  <div class="main-grid">
+    
+    <!-- Left Column: Add / Stats panel -->
+    <div class="sidebar">
+      
+      <!-- Register Card -->
+      <div class="paper-card" style="margin-bottom: 1.5rem;">
+        <h3 class="card-title">도서 등록</h3>
+        
+        <!-- Scraper Input Form -->
+        <div id="scraper-form">
+          <div class="form-group">
+            <label for="kyobo-url">교보문고 책 링크</label>
+            <input type="url" id="kyobo-url" class="form-input" placeholder="https://product.kyobobook.co.kr/detail/S000..." autocomplete="off">
+            <button class="manual-toggle-btn" id="manual-toggle" type="button">도서 정보 직접 입력하기</button>
+          </div>
+          <button type="button" class="btn" id="fetch-btn">
+            <svg class="icon" viewBox="0 0 24 24" style="fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+            정보 불러오기
+          </button>
+        </div>
+
+        <!-- Manual Input Form (Toggled optionally) -->
+        <div id="manual-form" style="display: none;">
+          <div class="form-group">
+            <label for="manual-title">책 제목</label>
+            <input type="text" id="manual-title" class="form-input" placeholder="책 제목을 입력해 주세요">
+          </div>
+          <div class="form-group">
+            <label for="manual-author">저자</label>
+            <input type="text" id="manual-author" class="form-input" placeholder="저자 이름을 입력해 주세요">
+          </div>
+          <div class="form-group">
+            <label for="manual-image">커버 이미지 URL (선택)</label>
+            <input type="url" id="manual-image" class="form-input" placeholder="https://...">
+          </div>
+          <div style="display: flex; gap: 0.5rem;">
+            <button type="button" class="btn" id="manual-confirm-btn">확인</button>
+            <button type="button" class="btn btn-secondary" id="manual-cancel-btn">링크 입력으로 전환</button>
+          </div>
+        </div>
+
+        <!-- Spinner loader -->
+        <div class="loader-container" id="fetch-loader">
+          <div class="loader"></div>
+          <p class="loader-text">교보문고에서 도서 정보를 읽어오는 중...</p>
+        </div>
+
+        <!-- Details Preview / Date / Notes settings (Appears after successful fetch or manual input) -->
+        <div id="book-preview-section">
+          <div class="preview-card-wrapper">
+            <div class="preview-cover-wrapper">
+              <img src="" alt="도서 표지" class="preview-cover" id="preview-cover-img" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22100%22 height=%22140%22 viewBox=%220 0 100 140%22><rect width=%22100%22 height=%22140%22 fill=%22%23eae6dc%22/><text x=%2250%25%22 y=%2250%25%22 font-family=%22serif%22 font-size=%2212%22 fill=%22%237a766c%22 text-anchor=%22middle%22 dominant-baseline=%22middle%22>No Cover</text></svg>'">
+            </div>
+            <div class="preview-info">
+              <span class="preview-tag">가져온 정보</span>
+              <!-- Editable parameters for safety -->
+              <div class="form-group" style="margin-bottom: 0.5rem;">
+                <input type="text" id="preview-title" class="form-input" style="font-weight: 700; padding: 0.3rem 0.6rem;" placeholder="제목">
+              </div>
+              <div class="form-group" style="margin-bottom: 0.5rem;">
+                <input type="text" id="preview-author" class="form-input" style="font-size: 0.85rem; padding: 0.3rem 0.6rem;" placeholder="저자">
+              </div>
+            </div>
+          </div>
+
+          <!-- Extra Input: Dates, Rating, Notes -->
+          <div class="form-row">
+            <div class="form-group">
+              <label for="reading-start">시작 날짜</label>
+              <input type="date" id="reading-start" class="form-input">
+            </div>
+            <div class="form-group">
+              <label for="reading-end">종료 날짜</label>
+              <input type="date" id="reading-end" class="form-input">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>평점</label>
+            <div class="rating-container" id="rating-widget">
+              <button type="button" class="star-btn" data-val="1">★</button>
+              <button type="button" class="star-btn" data-val="2">★</button>
+              <button type="button" class="star-btn" data-val="3">★</button>
+              <button type="button" class="star-btn" data-val="4">★</button>
+              <button type="button" class="star-btn" data-val="5">★</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="reading-notes">독서 메모</label>
+            <textarea id="reading-notes" class="form-input" style="resize: vertical; min-height: 80px;" placeholder="느낀 점이나 핵심 내용을 자유롭게 남겨보세요."></textarea>
+          </div>
+
+          <div style="display: flex; gap: 0.5rem;">
+            <button type="button" class="btn" id="save-log-btn">기록 등록</button>
+            <button type="button" class="btn btn-secondary" id="cancel-preview-btn">취소</button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Stats Card -->
+      <div class="paper-card">
+        <h3 class="card-title">서재 현황</h3>
+        <div class="stats-block">
+          <div class="stat-item">
+            <div class="stat-value" id="stats-total">0</div>
+            <div class="stat-label">읽은 책</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value" id="stats-month">0</div>
+            <div class="stat-label">이번 달</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value" id="stats-rating">0.0</div>
+            <div class="stat-label">평균 평점</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Right Column: Monthly Calendar -->
+    <div class="calendar-container">
+      
+      <div class="paper-card">
+        <!-- Calendar Navigation Header -->
+        <div class="calendar-header">
+          <h2 id="calendar-month-year">2026년 5월</h2>
+          <div class="calendar-nav">
+            <button class="nav-btn" id="prev-month-btn" title="이전 달">
+              <svg class="icon" viewBox="0 0 24 24" style="fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;"><path d="M15 19l-7-7 7-7"></path></svg>
+            </button>
+            <button class="nav-btn" id="today-btn" title="오늘 날짜로 이동" style="font-size: 0.8rem; font-weight: 600; width: auto; padding: 0 0.8rem; border-radius: 20px;">
+              오늘
+            </button>
+            <button class="nav-btn" id="next-month-btn" title="다음 달">
+              <svg class="icon" viewBox="0 0 24 24" style="fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;"><path d="M9 5l7 7-7 7"></path></svg>
+            </button>
+          </div>
+        </div>
+        
+        <!-- Grid View -->
+        <div class="calendar-grid" id="calendar-grid">
+          <!-- Weekday Headers (Rendered dynamically in JS or styled inside static container) -->
+          <div class="weekday-header">
+            <div class="weekday-cell">월</div>
+            <div class="weekday-cell">화</div>
+            <div class="weekday-cell">수</div>
+            <div class="weekday-cell">목</div>
+            <div class="weekday-cell">금</div>
+            <div class="weekday-cell" style="color: #3B82F6;">토</div>
+            <div class="weekday-cell" style="color: #EF4444;">일</div>
+          </div>
+          <!-- Days will be generated by JavaScript -->
+        </div>
+      </div>
+      
+    </div>
+
+  </div> <!-- Main Grid End -->
+
+  <!-- Bottom Section: Complete Books List -->
+  <div class="book-list-section paper-card">
+    <div class="list-header">
+      <h3 class="list-title">독서 기록 목록</h3>
+      <div class="list-controls">
+        <select class="sort-select" id="list-sort">
+          <option value="start-desc">시작일 최신순</option>
+          <option value="start-asc">시작일 과거순</option>
+          <option value="rating-desc">평점 높은순</option>
+          <option value="title-asc">제목 가나다순</option>
+        </select>
+      </div>
+    </div>
+    
+    <div class="book-cards-grid" id="book-cards-grid">
+      <!-- Book items cards rendered dynamically -->
+      <div style="grid-column: 1/-1; text-align: center; padding: 3rem 0; color: var(--kami-text-muted); font-style: italic; font-family: var(--font-serif);">
+        아직 등록된 독서 기록이 없습니다. 왼쪽의 도서 등록 메뉴에서 책을 등록해 보세요!
+      </div>
+    </div>
+  </div>
+
+</div> <!-- Container End -->
+
+<!-- Detail View Modal Dialogue -->
+<div class="modal" id="detail-modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>상세 독서 기록</h3>
+      <button class="close-modal-btn" id="close-detail-modal-btn">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-detail-wrapper">
+        <img src="" alt="도서 표지" class="modal-cover" id="modal-cover-img" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22140%22 height=%22200%22 viewBox=%220 0 100 140%22><rect width=%22100%22 height=%22140%22 fill=%22%23eae6dc%22/><text x=%2250%25%22 y=%2250%25%22 font-family=%22serif%22 font-size=%2212%22 fill=%22%237a766c%22 text-anchor=%22middle%22 dominant-baseline=%22middle%22>No Cover</text></svg>'">
+        <div class="modal-info">
+          <h4 class="modal-book-title" id="modal-title">책 제목</h4>
+          <p class="modal-book-author" id="modal-author">저자</p>
+          <div class="modal-rating" id="modal-stars">★★★★★</div>
+          
+          <div class="modal-section-title">독서 기간</div>
+          <p class="modal-period" id="modal-period-text">2026-05-10 ~ 2026-05-15</p>
+          
+          <div class="modal-section-title">독서 메모</div>
+          <p class="modal-notes" id="modal-notes-text">메모 내용...</p>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" id="modal-edit-btn" style="width: auto; padding: 0.6rem 1.2rem;">수정</button>
+      <button class="btn btn-danger" id="modal-delete-btn" style="width: auto; padding: 0.6rem 1.2rem;">삭제</button>
+      <button class="btn" id="modal-close-btn" style="width: auto; padding: 0.6rem 1.2rem; background-color: var(--kami-text-muted);">닫기</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Log Modal Dialogue -->
+<div class="modal" id="edit-modal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>독서 기록 수정</h3>
+      <button class="close-modal-btn" id="close-edit-modal-btn">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label for="edit-title">책 제목</label>
+        <input type="text" id="edit-title" class="form-input">
+      </div>
+      <div class="form-group">
+        <label for="edit-author">저자</label>
+        <input type="text" id="edit-author" class="form-input">
+      </div>
+      <div class="form-group">
+        <label for="edit-image">표지 이미지 URL</label>
+        <input type="url" id="edit-image" class="form-input">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="edit-start">시작 날짜</label>
+          <input type="date" id="edit-start" class="form-input">
+        </div>
+        <div class="form-group">
+          <label for="edit-end">종료 날짜</label>
+          <input type="date" id="edit-end" class="form-input">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>평점</label>
+        <div class="rating-container" id="edit-rating-widget">
+          <button type="button" class="star-btn" data-val="1">★</button>
+          <button type="button" class="star-btn" data-val="2">★</button>
+          <button type="button" class="star-btn" data-val="3">★</button>
+          <button type="button" class="star-btn" data-val="4">★</button>
+          <button type="button" class="star-btn" data-val="5">★</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="edit-notes">독서 메모</label>
+        <textarea id="edit-notes" class="form-input" style="resize: vertical; min-height: 80px;"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" id="save-edit-btn" style="width: auto; padding: 0.6rem 1.2rem;">저장</button>
+      <button class="btn btn-secondary" id="cancel-edit-btn" style="width: auto; padding: 0.6rem 1.2rem;">취소</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Core Application State
+  let bookLogs = [];
+  let currentCalendarDate = new Date(); // Date object to track calendar view
+  let selectedRating = 5;
+  let selectedEditRating = 5;
+  let fetchedBookData = null; // Store temporarily while previewing
+  let activeDetailBookId = null;
+
+  // DOM Elements
+  const kyoboUrlInput = document.getElementById('kyobo-url');
+  const fetchBtn = document.getElementById('fetch-btn');
+  const fetchLoader = document.getElementById('fetch-loader');
+  const bookPreviewSection = document.getElementById('book-preview-section');
+  const scraperForm = document.getElementById('scraper-form');
+  const manualForm = document.getElementById('manual-form');
+  
+  const previewCoverImg = document.getElementById('preview-cover-img');
+  const previewTitle = document.getElementById('preview-title');
+  const previewAuthor = document.getElementById('preview-author');
+  const readingStart = document.getElementById('reading-start');
+  const readingEnd = document.getElementById('reading-end');
+  const readingNotes = document.getElementById('reading-notes');
+  const saveLogBtn = document.getElementById('save-log-btn');
+  const cancelPreviewBtn = document.getElementById('cancel-preview-btn');
+  
+  const statsTotal = document.getElementById('stats-total');
+  const statsMonth = document.getElementById('stats-month');
+  const statsRating = document.getElementById('stats-rating');
+  
+  const calendarMonthYear = document.getElementById('calendar-month-year');
+  const calendarGrid = document.getElementById('calendar-grid');
+  const prevMonthBtn = document.getElementById('prev-month-btn');
+  const nextMonthBtn = document.getElementById('next-month-btn');
+  const todayBtn = document.getElementById('today-btn');
+  
+  const bookCardsGrid = document.getElementById('book-cards-grid');
+  const listSort = document.getElementById('list-sort');
+  
+  const detailModal = document.getElementById('detail-modal');
+  const modalCoverImg = document.getElementById('modal-cover-img');
+  const modalTitle = document.getElementById('modal-title');
+  const modalAuthor = document.getElementById('modal-author');
+  const modalStars = document.getElementById('modal-stars');
+  const modalPeriodText = document.getElementById('modal-period-text');
+  const modalNotesText = document.getElementById('modal-notes-text');
+  const modalCloseBtn = document.getElementById('modal-close-btn');
+  const closeDetailModalBtn = document.getElementById('close-detail-modal-btn');
+  const modalEditBtn = document.getElementById('modal-edit-btn');
+  const modalDeleteBtn = document.getElementById('modal-delete-btn');
+  
+  const editModal = document.getElementById('edit-modal');
+  const editTitle = document.getElementById('edit-title');
+  const editAuthor = document.getElementById('edit-author');
+  const editImage = document.getElementById('edit-image');
+  const editStart = document.getElementById('edit-start');
+  const editEnd = document.getElementById('edit-end');
+  const editNotes = document.getElementById('edit-notes');
+  const saveEditBtn = document.getElementById('save-edit-btn');
+  const cancelEditBtn = document.getElementById('cancel-edit-btn');
+  const closeEditModalBtn = document.getElementById('close-edit-modal-btn');
+
+  // Initialize App
+  function init() {
+    // Set default dates in form (today)
+    const todayStr = getLocalDateString(new Date());
+    readingStart.value = todayStr;
+    readingEnd.value = todayStr;
+
+    // Load from LocalStorage
+    const stored = localStorage.getItem('kami_reading_logs');
+    if (stored) {
+      try {
+        bookLogs = JSON.parse(stored);
+      } catch (e) {
+        console.error("LocalStorage parsing error:", e);
+        bookLogs = [];
+      }
+    }
+
+    // Set rating widgets
+    setupRatingWidget('rating-widget', (val) => { selectedRating = val; });
+    setupRatingWidget('edit-rating-widget', (val) => { selectedEditRating = val; });
+
+    // Render components
+    updateStats();
+    renderCalendar();
+    renderBookList();
+
+    // Event Listeners
+    fetchBtn.addEventListener('click', handleFetchInfo);
+    saveLogBtn.addEventListener('click', handleSaveLog);
+    cancelPreviewBtn.addEventListener('click', resetPreviewState);
+    
+    // Instagram Style Header Add Button
+    document.getElementById('ig-add-btn').addEventListener('click', () => {
+      kyoboUrlInput.scrollIntoView({ behavior: 'smooth' });
+      kyoboUrlInput.focus();
+    });
+    
+    // Toggle manual/link entry
+    document.getElementById('manual-toggle').addEventListener('click', () => {
+      scraperForm.style.display = 'none';
+      manualForm.style.display = 'block';
+    });
+    document.getElementById('manual-cancel-btn').addEventListener('click', () => {
+      manualForm.style.display = 'none';
+      scraperForm.style.display = 'block';
+    });
+    
+    // Manual Confirm logic
+    document.getElementById('manual-confirm-btn').addEventListener('click', () => {
+      const title = document.getElementById('manual-title').value.trim();
+      const author = document.getElementById('manual-author').value.trim();
+      const image = document.getElementById('manual-image').value.trim();
+      
+      if (!title) {
+        alert("책 제목을 입력해 주세요.");
+        return;
+      }
+      
+      fetchedBookData = {
+        title: title,
+        author: author || "저자 미상",
+        imageUrl: image || ""
+      };
+      
+      // Populate preview fields
+      previewTitle.value = fetchedBookData.title;
+      previewAuthor.value = fetchedBookData.author;
+      previewCoverImg.src = fetchedBookData.imageUrl;
+      
+      manualForm.style.display = 'none';
+      scraperForm.style.display = 'block';
+      bookPreviewSection.style.display = 'block';
+    });
+
+    // Calendar navigation
+    prevMonthBtn.addEventListener('click', () => {
+      currentCalendarDate.setMonth(currentCalendarDate.getMonth() - 1);
+      renderCalendar();
+    });
+    nextMonthBtn.addEventListener('click', () => {
+      currentCalendarDate.setMonth(currentCalendarDate.getMonth() + 1);
+      renderCalendar();
+    });
+    todayBtn.addEventListener('click', () => {
+      currentCalendarDate = new Date();
+      renderCalendar();
+    });
+
+    // Sort logs list
+    listSort.addEventListener('change', renderBookList);
+
+    // Modal Close
+    modalCloseBtn.addEventListener('click', closeModals);
+    closeDetailModalBtn.addEventListener('click', closeModals);
+    closeEditModalBtn.addEventListener('click', closeModals);
+    cancelEditBtn.addEventListener('click', closeModals);
+    
+    modalDeleteBtn.addEventListener('click', () => {
+      if (confirm("이 독서 기록을 정말 삭제하시겠습니까?")) {
+        deleteLog(activeDetailBookId);
+        closeModals();
+      }
+    });
+
+    modalEditBtn.addEventListener('click', () => {
+      openEditModal(activeDetailBookId);
+    });
+
+    saveEditBtn.addEventListener('click', handleSaveEdit);
+  }
+
+  // Helper: Get YYYY-MM-DD Local Date String
+  function getLocalDateString(date) {
+    const offset = date.getTimezoneOffset();
+    const localDate = new Date(date.getTime() - (offset * 60 * 1000));
+    return localDate.toISOString().split('T')[0];
+  }
+
+  // Setup star rating widget clicks
+  function setupRatingWidget(containerId, callback) {
+    const container = document.getElementById(containerId);
+    const stars = container.querySelectorAll('.star-btn');
+    stars.forEach(star => {
+      star.addEventListener('click', () => {
+        const val = parseInt(star.getAttribute('data-val'));
+        stars.forEach(s => {
+          const sVal = parseInt(s.getAttribute('data-val'));
+          if (sVal <= val) {
+            s.classList.add('active');
+          } else {
+            s.classList.remove('active');
+          }
+        });
+        callback(val);
+      });
+    });
+    // Set 5 stars active initially
+    stars.forEach(s => s.classList.add('active'));
+  }
+
+  // Update statistics values
+  function updateStats() {
+    statsTotal.textContent = bookLogs.length;
+    
+    // Count books read in current calendar year/month
+    const thisYear = currentCalendarDate.getFullYear();
+    const thisMonth = currentCalendarDate.getMonth();
+    
+    const countThisMonth = bookLogs.filter(log => {
+      const sD = new Date(log.startDate);
+      const eD = new Date(log.endDate);
+      // Active in this month if overlaps with month
+      const startOfMonth = new Date(thisYear, thisMonth, 1);
+      const endOfMonth = new Date(thisYear, thisMonth + 1, 0);
+      return (sD <= endOfMonth && eD >= startOfMonth);
+    }).length;
+    statsMonth.textContent = countThisMonth;
+    
+    // Average rating calculation
+    if (bookLogs.length > 0) {
+      const totalRatings = bookLogs.reduce((sum, log) => sum + (log.rating || 0), 0);
+      statsRating.textContent = (totalRatings / bookLogs.length).toFixed(1);
+    } else {
+      statsRating.textContent = "0.0";
+    }
+
+    // Instagram Style stats update
+    const igPostsCount = document.getElementById('ig-posts-count');
+    const igActiveCount = document.getElementById('ig-active-count');
+    const igCompletedCount = document.getElementById('ig-completed-count');
+    
+    if (igPostsCount && igActiveCount && igCompletedCount) {
+      const todayStr = getLocalDateString(new Date());
+      const activeCount = bookLogs.filter(log => log.startDate <= todayStr && todayStr <= log.endDate).length;
+      const completedCount = bookLogs.filter(log => log.endDate < todayStr).length;
+      
+      igPostsCount.textContent = bookLogs.length;
+      igActiveCount.textContent = activeCount;
+      igCompletedCount.textContent = completedCount;
+    }
+  }
+
+  // Fetch info via Jina Reader
+  async function handleFetchInfo() {
+    let url = kyoboUrlInput.value.trim();
+    if (!url) {
+      alert("교보문고 책 링크를 입력해 주세요.");
+      return;
+    }
+
+    // Basic URL normalization (append protocol if missing)
+    if (!/^https?:\/\//i.test(url)) {
+      url = 'https://' + url;
+    }
+
+    // Verify it is a Kyobo Book link or product detail
+    if (!url.includes('kyobobook.co.kr/detail/')) {
+      alert("올바른 교보문고 상품 상세 페이지 링크를 입력해 주세요.\n(예: https://product.kyobobook.co.kr/detail/S000216798759)");
+      return;
+    }
+
+    // Set UI loading state
+    fetchBtn.disabled = true;
+    fetchLoader.style.display = 'flex';
+    bookPreviewSection.style.display = 'none';
+
+    const jinaUrl = 'https://r.jina.ai/' + encodeURIComponent(url);
+
+    try {
+      const response = await fetch(jinaUrl);
+      if (!response.ok) {
+        throw new Error(`서버 응답 오류 (Status: ${response.status})`);
+      }
+      
+      const text = await response.text();
+      
+      if (text.includes("Target URL returned error 404")) {
+        throw new Error("교보문고에서 도서 상세 정보를 찾을 수 없습니다. (404 Not Found)");
+      }
+
+      // Regex parser
+      let title = "";
+      let author = "";
+      let imageUrl = "";
+
+      // 1. Extract title line: Title: <Title> | <Author> - 교보문고
+      const titleMatch = text.match(/^Title:\s*(.+)$/m);
+      if (titleMatch) {
+        const rawTitle = titleMatch[1].trim();
+        const parts = rawTitle.split('|');
+        if (parts.length >= 2) {
+          title = parts[0].trim();
+          author = parts[1].replace('- 교보문고', '').trim();
+        } else {
+          title = rawTitle.replace('- 교보문고', '').trim();
+          author = "저자 미상";
+        }
+        
+        // Clean title prefixes like [국내도서], [외국도서], [eBook]
+        title = title.replace(/^\[국내도서\]\s*/i, '')
+                     .replace(/^\[외국도서\]\s*/i, '')
+                     .replace(/^\[eBook\]\s*/i, '')
+                     .replace(/^\[음반\]\s*/i, '')
+                     .trim();
+      }
+
+      // 2. Parse cover image
+      // Find URLs matching contents.kyobobook.co.kr
+      const imgRegex = /https:\/\/contents\.kyobobook\.co\.kr\/[^\s\)\"\'\>]+/g;
+      const imgMatches = text.match(imgRegex) || [];
+      
+      // Prioritize product cover images (/pdt/ or /sih/)
+      const pdtMatches = imgMatches.filter(link => link.includes('/pdt/') || link.includes('/sih/'));
+      if (pdtMatches.length > 0) {
+        imageUrl = pdtMatches[0];
+      } else if (imgMatches.length > 0) {
+        imageUrl = imgMatches[0];
+      }
+
+      if (imageUrl) {
+        imageUrl = imageUrl.replace(/[\)\]\s\*\.\>\'\"]+$/, '').trim();
+      }
+
+      // If parsing failed to get valid content, notify
+      if (!title || title === "교보문고") {
+        throw new Error("도서 상세 정보를 파싱하지 못했습니다. 수동 입력을 이용해 주세요.");
+      }
+
+      // Fill in state and preview section
+      fetchedBookData = {
+        title: title,
+        author: author,
+        imageUrl: imageUrl
+      };
+
+      previewTitle.value = fetchedBookData.title;
+      previewAuthor.value = fetchedBookData.author;
+      previewCoverImg.src = fetchedBookData.imageUrl;
+
+      // Show preview panel
+      bookPreviewSection.style.display = 'block';
+
+    } catch (error) {
+      console.error(error);
+      alert(`도서 정보 파싱 실패: ${error.message}\n\n도서 정보를 직접 입력하시려면 '도서 정보 직접 입력하기' 버튼을 눌러주세요.`);
+    } finally {
+      // Restore UI loading state
+      fetchBtn.disabled = false;
+      fetchLoader.style.display = 'none';
+    }
+  }
+
+  // Save Book Log
+  function handleSaveLog() {
+    if (!fetchedBookData) return;
+
+    const title = previewTitle.value.trim();
+    const author = previewAuthor.value.trim();
+    const start = readingStart.value;
+    const end = readingEnd.value;
+    const notes = readingNotes.value.trim();
+
+    if (!title) {
+      alert("제목을 입력해 주세요.");
+      return;
+    }
+    if (!start || !end) {
+      alert("독서 날짜를 선택해 주세요.");
+      return;
+    }
+    if (new Date(start) > new Date(end)) {
+      alert("시작 날짜는 종료 날짜보다 빠르거나 같아야 합니다.");
+      return;
+    }
+
+    const newLog = {
+      id: 'book_' + Date.now(),
+      url: kyoboUrlInput.value.trim(),
+      title: title,
+      author: author || "저자 미상",
+      imageUrl: previewCoverImg.src.includes('data:image') ? '' : previewCoverImg.src,
+      startDate: start,
+      endDate: end,
+      rating: selectedRating,
+      notes: notes,
+      createdAt: Date.now()
+    };
+
+    bookLogs.push(newLog);
+    saveToStorage();
+    
+    // Reset view states
+    resetPreviewState();
+    kyoboUrlInput.value = '';
+
+    // Re-render
+    updateStats();
+    renderCalendar();
+    renderBookList();
+    
+    alert("독서 기록이 등록되었습니다!");
+  }
+
+  // Save state back to localStorage
+  function saveToStorage() {
+    localStorage.setItem('kami_reading_logs', JSON.stringify(bookLogs));
+  }
+
+  // Reset Preview Form
+  function resetPreviewState() {
+    fetchedBookData = null;
+    previewTitle.value = '';
+    previewAuthor.value = '';
+    previewCoverImg.src = '';
+    readingNotes.value = '';
+    
+    // Reset rating stars in preview
+    const stars = document.getElementById('rating-widget').querySelectorAll('.star-btn');
+    stars.forEach(s => s.classList.add('active'));
+    selectedRating = 5;
+
+    bookPreviewSection.style.display = 'none';
+    
+    // Clear manual inputs
+    document.getElementById('manual-title').value = '';
+    document.getElementById('manual-author').value = '';
+    document.getElementById('manual-image').value = '';
+  }
+
+  // Render Calendar Grid
+  function renderCalendar() {
+    const year = currentCalendarDate.getFullYear();
+    const month = currentCalendarDate.getMonth();
+    
+    // Header title: e.g., 2026년 5월
+    calendarMonthYear.textContent = `${year}년 ${month + 1}월`;
+    
+    // Clear days in grid (keep weekday header)
+    const dayCells = calendarGrid.querySelectorAll('.day-cell');
+    dayCells.forEach(cell => cell.remove());
+    
+    // Get start day and max days of month
+    const firstDayIndex = new Date(year, month, 1).getDay(); // Sun = 0, Mon = 1 ...
+    // Adjust to Monday-first grid: Sun = 6, Mon = 0, Tue = 1, Wed = 2, Thu = 3, Fri = 4, Sat = 5
+    const firstDayOffset = firstDayIndex === 0 ? 6 : firstDayIndex - 1;
+    
+    const numDays = new Date(year, month + 1, 0).getDate();
+    const prevMonthNumDays = new Date(year, month, 0).getDate();
+    
+    // Calculate total grid items (multiples of 7)
+    const totalCells = Math.ceil((firstDayOffset + numDays) / 7) * 7;
+    
+    const today = new Date();
+    
+    // Render cells
+    for (let i = 0; i < totalCells; i++) {
+      const cell = document.createElement('div');
+      cell.classList.add('day-cell');
+      
+      let cellDate;
+      let isOutside = false;
+      
+      if (i < firstDayOffset) {
+        // Prev month days
+        const prevDay = prevMonthNumDays - firstDayOffset + i + 1;
+        cellDate = new Date(year, month - 1, prevDay);
+        cell.classList.add('outside');
+        isOutside = true;
+      } else if (i >= firstDayOffset + numDays) {
+        // Next month days
+        const nextDay = i - firstDayOffset - numDays + 1;
+        cellDate = new Date(year, month + 1, nextDay);
+        cell.classList.add('outside');
+        isOutside = true;
+      } else {
+        // Current month days
+        const currentDay = i - firstDayOffset + 1;
+        cellDate = new Date(year, month, currentDay);
+        
+        // Check if today
+        if (cellDate.getDate() === today.getDate() && 
+            cellDate.getMonth() === today.getMonth() && 
+            cellDate.getFullYear() === today.getFullYear()) {
+          cell.classList.add('today');
+        }
+      }
+      
+      // Style Saturday and Sunday
+      const dayOfWeek = cellDate.getDay();
+      if (dayOfWeek === 0) cell.classList.add('sunday');
+      if (dayOfWeek === 6) cell.classList.add('saturday');
+      
+      // Render Date Number
+      const numberSpan = document.createElement('span');
+      numberSpan.classList.add('day-number');
+      numberSpan.textContent = cellDate.getDate();
+      cell.appendChild(numberSpan);
+      
+      // Date String: YYYY-MM-DD
+      const dateStr = getLocalDateString(cellDate);
+      cell.setAttribute('data-date', dateStr);
+      
+      // Render active books in cell
+      const cellBooksContainer = document.createElement('div');
+      cellBooksContainer.classList.add('day-books-container');
+      
+      const activeBooks = bookLogs.filter(log => {
+        return (log.startDate <= dateStr && dateStr <= log.endDate);
+      });
+      
+      activeBooks.forEach(book => {
+        const badge = document.createElement('div');
+        badge.classList.add('calendar-book-badge');
+        badge.setAttribute('title', `${book.title} - ${book.author}`);
+        
+        const coverSrc = book.imageUrl || 'data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 fill=%22%23eae6dc%22 viewBox=%220 0 10 14%22></svg>';
+        badge.innerHTML = `
+          <img src="${coverSrc}" alt="cover">
+          <span>${book.title}</span>
+        `;
+        
+        // Prevent click bubble to cell
+        badge.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openDetailModal(book.id);
+        });
+        
+        cellBooksContainer.appendChild(badge);
+      });
+      
+      cell.appendChild(cellBooksContainer);
+      
+      // Click day cell: opens manual register with date pre-selected, or shows list
+      cell.addEventListener('click', () => {
+        if (!isOutside) {
+          readingStart.value = dateStr;
+          readingEnd.value = dateStr;
+          kyoboUrlInput.scrollIntoView({ behavior: 'smooth' });
+          kyoboUrlInput.focus();
+        }
+      });
+      
+      calendarGrid.appendChild(cell);
+    }
+  }
+
+  // Render Book List cards
+  function renderBookList() {
+    const sortVal = listSort.value;
+    
+    // Sort array
+    let sortedLogs = [...bookLogs];
+    if (sortVal === 'start-desc') {
+      sortedLogs.sort((a, b) => new Date(b.startDate) - new Date(a.startDate));
+    } else if (sortVal === 'start-asc') {
+      sortedLogs.sort((a, b) => new Date(a.startDate) - new Date(b.startDate));
+    } else if (sortVal === 'rating-desc') {
+      sortedLogs.sort((a, b) => b.rating - a.rating);
+    } else if (sortVal === 'title-asc') {
+      sortedLogs.sort((a, b) => a.title.localeCompare(b.title));
+    }
+    
+    if (sortedLogs.length === 0) {
+      bookCardsGrid.innerHTML = `
+        <div style="grid-column: 1/-1; text-align: center; padding: 3rem 0; color: var(--kami-text-muted); font-style: italic; font-family: var(--font-serif);">
+          아직 등록된 독서 기록이 없습니다. 왼쪽의 도서 등록 메뉴에서 책을 등록해 보세요!
+        </div>
+      `;
+      return;
+    }
+    
+    bookCardsGrid.innerHTML = '';
+    
+    sortedLogs.forEach(book => {
+      const card = document.createElement('div');
+      card.classList.add('book-card', 'paper-card');
+      card.style.padding = '1.2rem';
+      
+      const coverSrc = book.imageUrl || 'data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22100%22 height=%22140%22 viewBox=%220 0 100 140%22><rect width=%22100%22 height=%22140%22 fill=%22%23eae6dc%22/><text x=%2250%25%22 y=%2250%25%22 font-family=%22serif%22 font-size=%2212%22 fill=%22%237a766c%22 text-anchor=%22middle%22 dominant-baseline=%22middle%22>No Cover</text></svg>';
+      
+      const ratingStars = '★'.repeat(book.rating) + '☆'.repeat(5 - book.rating);
+      
+      card.innerHTML = `
+        <img src="${coverSrc}" alt="cover" class="book-card-cover" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2285%22 height=%22120%22 viewBox=%220 0 85 120%22><rect width=%2285%22 height=%22120%22 fill=%22%23eae6dc%22/><text x=%2250%25%22 y=%2250%25%22 font-family=%22serif%22 font-size=%2210%22 fill=%22%237a766c%22 text-anchor=%22middle%22>No Cover</text></svg>'">
+        <div class="book-card-details">
+          <h4 class="book-card-title" title="${book.title}">${book.title}</h4>
+          <p class="book-card-author" title="${book.author}">${book.author}</p>
+          <div class="book-card-stars">${ratingStars}</div>
+          <p class="book-card-dates">${book.startDate} ~ ${book.endDate}</p>
+          ${book.notes ? `<p class="book-card-notes">"${book.notes}"</p>` : ''}
+          <div class="book-card-actions">
+            <button class="action-link" onclick="openDetailModal('${book.id}')">상세 보기</button>
+            <button class="action-link" onclick="openEditModal('${book.id}')">수정</button>
+            <button class="action-link danger" onclick="if(confirm('이 독서 기록을 정말 삭제하시겠습니까?')){ deleteLog('${book.id}'); }">삭제</button>
+          </div>
+        </div>
+      `;
+      
+      bookCardsGrid.appendChild(card);
+    });
+  }
+
+  // Open Detail Modal Dialogue
+  function openDetailModal(id) {
+    const book = bookLogs.find(log => log.id === id);
+    if (!book) return;
+    
+    activeDetailBookId = id;
+    
+    modalTitle.textContent = book.title;
+    modalAuthor.textContent = book.author;
+    modalStars.textContent = '★'.repeat(book.rating) + '☆'.repeat(5 - book.rating);
+    modalPeriodText.textContent = `${book.startDate} ~ ${book.endDate}`;
+    modalNotesText.textContent = book.notes || "(남겨진 메모가 없습니다.)";
+    
+    modalCoverImg.src = book.imageUrl || 'data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22140%22 height=%22200%22 viewBox=%220 0 100 140%22><rect width=%22100%22 height=%22140%22 fill=%22%23eae6dc%22/><text x=%2250%25%22 y=%2250%25%22 font-family=%22serif%22 font-size=%2212%22 fill=%22%237a766c%22 text-anchor=%22middle%22 dominant-baseline=%22middle%22>No Cover</text></svg>';
+    
+    detailModal.style.display = 'flex';
+  }
+
+  // Delete Log
+  function deleteLog(id) {
+    bookLogs = bookLogs.filter(log => log.id !== id);
+    saveToStorage();
+    
+    updateStats();
+    renderCalendar();
+    renderBookList();
+  }
+
+  // Open Edit Modal Dialogue
+  function openEditModal(id) {
+    detailModal.style.display = 'none'; // Close detail if open
+    
+    const book = bookLogs.find(log => log.id === id);
+    if (!book) return;
+    
+    activeDetailBookId = id;
+    
+    editTitle.value = book.title;
+    editAuthor.value = book.author;
+    editImage.value = book.imageUrl || '';
+    editStart.value = book.startDate;
+    editEnd.value = book.endDate;
+    editNotes.value = book.notes || '';
+    
+    // Set edit rating stars
+    selectedEditRating = book.rating;
+    const stars = document.getElementById('edit-rating-widget').querySelectorAll('.star-btn');
+    stars.forEach(s => {
+      const sVal = parseInt(s.getAttribute('data-val'));
+      if (sVal <= book.rating) {
+        s.classList.add('active');
+      } else {
+        s.classList.remove('active');
+      }
+    });
+    
+    editModal.style.display = 'flex';
+  }
+
+  // Handle Edit Save
+  function handleSaveEdit() {
+    const bookIndex = bookLogs.findIndex(log => log.id === activeDetailBookId);
+    if (bookIndex === -1) return;
+    
+    const title = editTitle.value.trim();
+    const author = editAuthor.value.trim();
+    const start = editStart.value;
+    const end = editEnd.value;
+    const notes = editNotes.value.trim();
+    
+    if (!title) {
+      alert("책 제목을 입력해 주세요.");
+      return;
+    }
+    if (!start || !end) {
+      alert("날짜를 입력해 주세요.");
+      return;
+    }
+    if (new Date(start) > new Date(end)) {
+      alert("시작 날짜는 종료 날짜보다 빠르거나 같아야 합니다.");
+      return;
+    }
+    
+    bookLogs[bookIndex].title = title;
+    bookLogs[bookIndex].author = author || "저자 미상";
+    bookLogs[bookIndex].imageUrl = editImage.value.trim();
+    bookLogs[bookIndex].startDate = start;
+    bookLogs[bookIndex].endDate = end;
+    bookLogs[bookIndex].rating = selectedEditRating;
+    bookLogs[bookIndex].notes = notes;
+    
+    saveToStorage();
+    closeModals();
+    
+    updateStats();
+    renderCalendar();
+    renderBookList();
+  }
+
+  // Close modals helper
+  function closeModals() {
+    detailModal.style.display = 'none';
+    editModal.style.display = 'none';
+  }
+
+  // Close modal when clicking background
+  window.addEventListener('click', (e) => {
+    if (e.target === detailModal) closeModals();
+    if (e.target === editModal) closeModals();
+  });
+
+  // Run initial loading
+  init();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,2157 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="과거 일봉 캔들차트를 보고 다음날 주가의 상승/하락을 예측하여 자산을 불려가는 주식 투자 시뮬레이션 게임입니다.">
+  <title>차트 마스터: 주식 캔들차트 예측 게임</title>
+  
+  <!-- Google Fonts (Outfit, Inter) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- TradingView Lightweight Charts CDN -->
+  <script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script>
+
+  <style>
+    /* CSS Variables for TradingView Premium Dark Theme */
+    :root {
+      --bg-main: #0B0E11;         /* Deep dark background */
+      --bg-card: #181A20;         /* Card background */
+      --bg-input: #2B2F36;        /* Input/Button default background */
+      --bg-input-hover: #353A42;
+      --text-main: #EAECEF;       /* High contrast text */
+      --text-muted: #848E9C;      /* Muted text */
+      --text-light: #5E6673;
+      
+      /* Color schemes (Korean default: Red Up / Blue Down) */
+      --up-color: #F6465D;        /* Korean Up (Red) */
+      --down-color: #3B82F6;      /* Korean Down (Blue) */
+      --up-color-us: #0ECB81;     /* US Up (Green) */
+      --down-color-us: #F6465D;   /* US Down (Red) */
+      
+      --accent-color: #F0B90B;    /* Accent Gold */
+      --accent-hover: #D6A40A;
+      
+      --border-color: #2B2F36;
+      --border-focus: #F0B90B;
+      
+      --font-outfit: 'Outfit', 'Inter', system-ui, sans-serif;
+      --font-inter: 'Inter', system-ui, sans-serif;
+      --radius-sm: 4px;
+      --radius-md: 8px;
+      --radius-lg: 16px;
+      --transition: all 0.2s ease-in-out;
+      --shadow-premium: 0 10px 30px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Reset styles */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: var(--font-inter);
+      padding: 1.5rem;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Header Panel */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem 1.5rem;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      margin-bottom: 1.5rem;
+      box-shadow: var(--shadow-premium);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, var(--accent-color) 0%, #E6683C 100%);
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--bg-main);
+      font-weight: 800;
+      font-family: var(--font-outfit);
+      font-size: 1.5rem;
+    }
+
+    .brand-text h1 {
+      font-family: var(--font-outfit);
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-text p {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* Stats Panel */
+    .game-stats {
+      display: flex;
+      gap: 1.5rem;
+      align-items: center;
+    }
+
+    .stat-box {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+
+    .stat-title {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .stat-val {
+      font-family: var(--font-outfit);
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .stat-val.accent {
+      color: var(--accent-color);
+    }
+
+    .stat-val.streak {
+      color: #FF5A5F;
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    /* Main Content Layout */
+    .game-container {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 1.5rem;
+      flex-grow: 1;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      .game-container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Left Panel: Chart & Game Info */
+    .left-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .chart-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      box-shadow: var(--shadow-premium);
+      position: relative;
+    }
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+
+    .stock-info {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .stock-name-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .stock-name {
+      font-family: var(--font-outfit);
+      font-size: 1.5rem;
+      font-weight: 700;
+    }
+
+    .stock-ticker {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      background-color: var(--bg-input);
+      padding: 0.1rem 0.4rem;
+      border-radius: var(--radius-sm);
+    }
+
+    .blind-badge {
+      font-size: 0.75rem;
+      color: var(--bg-main);
+      background-color: var(--accent-color);
+      font-weight: 700;
+      padding: 0.1rem 0.4rem;
+      border-radius: var(--radius-sm);
+    }
+
+    .stock-meta {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      display: flex;
+      gap: 1rem;
+    }
+
+    .chart-controls {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .chart-container-wrapper {
+      position: relative;
+      width: 100%;
+      height: 480px;
+      background-color: #12161A;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+    }
+
+    /* Custom Chart Tooltip Overlay */
+    .chart-tooltip {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background-color: rgba(24, 26, 32, 0.85);
+      backdrop-filter: blur(4px);
+      border: 1px solid var(--border-color);
+      padding: 0.5rem 0.75rem;
+      border-radius: var(--radius-md);
+      font-size: 0.8rem;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      gap: 1rem;
+    }
+
+    .tooltip-item span {
+      color: var(--text-muted);
+    }
+
+    .tooltip-item strong {
+      font-family: var(--font-outfit);
+    }
+
+    /* Right Panel: Betting Controls */
+    .right-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      position: sticky;
+      top: 1.5rem;
+    }
+
+    .control-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      box-shadow: var(--shadow-premium);
+    }
+
+    .card-title {
+      font-family: var(--font-outfit);
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-bottom: 1.25rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .control-group {
+      margin-bottom: 1.25rem;
+    }
+
+    .control-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Toggle buttons styled nicely */
+    .toggle-buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.4rem;
+    }
+
+    .toggle-btn {
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 0.5rem;
+      font-size: 0.85rem;
+      font-family: var(--font-outfit);
+      font-weight: 600;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: var(--transition);
+      text-align: center;
+    }
+
+    .toggle-btn:hover {
+      background-color: var(--bg-input-hover);
+    }
+
+    .toggle-btn.active {
+      background-color: var(--accent-color);
+      color: var(--bg-main);
+      border-color: var(--accent-color);
+    }
+
+    .ratio-buttons {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.4rem;
+    }
+
+    .ratio-btn {
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 0.5rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .ratio-btn:hover {
+      background-color: var(--bg-input-hover);
+    }
+
+    .ratio-btn.active {
+      border-color: var(--accent-color);
+      background-color: rgba(240, 185, 11, 0.1);
+      color: var(--accent-color);
+    }
+
+    /* Main Betting Decision Buttons */
+    .decision-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+      margin-top: 1.5rem;
+    }
+
+    .decision-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      border: none;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 1.05rem;
+      font-family: var(--font-outfit);
+      transition: var(--transition);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    .decision-btn.long {
+      background-color: var(--up-color);
+    }
+    
+    .decision-btn.long:hover {
+      filter: brightness(1.1);
+      transform: translateY(-2px);
+    }
+
+    .decision-btn.short {
+      background-color: var(--down-color);
+    }
+
+    .decision-btn.short:hover {
+      filter: brightness(1.1);
+      transform: translateY(-2px);
+    }
+
+    .decision-btn:disabled, .decision-btn:hover:disabled {
+      background-color: var(--bg-input);
+      color: var(--text-light);
+      cursor: not-allowed;
+      transform: none;
+      filter: none;
+      box-shadow: none;
+    }
+
+    .btn-subtext {
+      font-size: 0.7rem;
+      opacity: 0.8;
+      font-weight: 400;
+      margin-top: 0.2rem;
+    }
+
+    /* Big Action Button (e.g. Next Day, New Game) */
+    .action-btn {
+      width: 100%;
+      padding: 0.85rem;
+      background-color: var(--bg-input);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .action-btn:hover {
+      background-color: var(--bg-input-hover);
+    }
+
+    .action-btn.primary {
+      background-color: var(--accent-color);
+      color: var(--bg-main);
+      border: none;
+    }
+
+    .action-btn.primary:hover {
+      background-color: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    /* Reveal Result Panel overlay inside Right Control Panel */
+    .result-overlay {
+      background-color: rgba(24, 26, 32, 0.95);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      margin-top: 1rem;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      animation: slideIn 0.3s ease-out;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-status {
+      font-family: var(--font-outfit);
+      font-size: 1.5rem;
+      font-weight: 800;
+      margin-bottom: 0.5rem;
+    }
+
+    .result-status.win {
+      color: var(--up-color);
+    }
+
+    .result-status.loss {
+      color: var(--down-color);
+    }
+
+    .result-details {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 1rem;
+      line-height: 1.5;
+    }
+
+    .result-payout {
+      font-family: var(--font-outfit);
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-bottom: 1.25rem;
+    }
+
+    .result-payout.win { color: var(--up-color); }
+    .result-payout.loss { color: var(--down-color); }
+
+    /* Customizing options panel */
+    .game-options-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+      box-shadow: var(--shadow-premium);
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+
+    .checkbox-container {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+      color: var(--text-muted);
+    }
+
+    .checkbox-container input {
+      accent-color: var(--accent-color);
+      cursor: pointer;
+    }
+
+    /* Sound and UI switches */
+    .meta-controls {
+      display: flex;
+      gap: 1rem;
+      justify-content: flex-end;
+      padding: 0.5rem 1rem;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .meta-link {
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .meta-link:hover {
+      color: var(--text-main);
+    }
+
+    /* Canvas Confetti overlay */
+    #confetti-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 100;
+    }
+
+    /* Modal / Help overlay */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(11, 14, 17, 0.8);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .modal-content {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-premium);
+      max-width: 500px;
+      width: 100%;
+      padding: 2rem;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-content h3 {
+      font-family: var(--font-outfit);
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 1rem;
+      color: var(--accent-color);
+    }
+
+    .modal-content p {
+      font-size: 0.9rem;
+      line-height: 1.6;
+      margin-bottom: 1rem;
+      color: var(--text-main);
+    }
+
+    .modal-content ul {
+      margin-left: 1.25rem;
+      margin-bottom: 1rem;
+      font-size: 0.85rem;
+      line-height: 1.6;
+      color: var(--text-muted);
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-left: 4px solid var(--accent-color);
+      color: var(--text-main);
+      padding: 0.75rem 1.5rem;
+      border-radius: var(--radius-md);
+      font-size: 0.85rem;
+      z-index: 2000;
+      box-shadow: var(--shadow-premium);
+      transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Loader Indicator */
+    .loader-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(11, 14, 17, 0.8);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      z-index: 50;
+      display: none;
+    }
+
+    .spinner {
+      border: 4px solid var(--border-color);
+      border-top: 4px solid var(--accent-color);
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .loader-text {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      font-family: var(--font-outfit);
+    }
+
+    /* Terminology section */
+    .terms-box {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      box-shadow: var(--shadow-premium);
+    }
+
+    .terms-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+    }
+
+    .term-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .term-name {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--accent-color);
+    }
+
+    .term-desc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Confetti Canvas -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Toast Notification -->
+  <div id="toast-notify" class="toast">메시지가 표시됩니다.</div>
+
+  <!-- Help Modal -->
+  <div id="help-modal" class="modal">
+    <div class="modal-content">
+      <h3>게임 방법 & 규칙</h3>
+      <p><strong>차트 마스터</strong>는 캔들차트 분석 능력을 테스트하는 투자 시뮬레이션 게임입니다.</p>
+      <ul>
+        <li>게임이 시작되면, 무작위 주식의 과거 특정 시점 기준 <strong>30일치 일봉 차트</strong>가 제공됩니다.</li>
+        <li>보조지표로 <strong>5일(빨간선) 및 20일(노란선) 이동평균선(SMA)</strong>과 하단 <strong>거래량 차트</strong>를 활용할 수 있습니다.</li>
+        <li><strong>레버리지(1배 ~ 10배)</strong>와 <strong>투자 비중(10% ~ 100%)</strong>을 결정한 후, 다음 개장일의 <strong>종가(시장 마감 당시 가격)</strong>가 오늘 종가 대비 <strong>상승(LONG)</strong>할지 <strong>하락(SHORT)</strong>할지 고릅니다.</li>
+        <li>예측이 적중하면 <code>(가격 변동률 % × 레버리지)</code> 만큼 자산이 증식하며, 실패하면 감소합니다.</li>
+        <li>[다음 날로 진행] 버튼을 눌러 동일 종목의 그 다음날을 연속으로 예측하며 자산을 불려나가거나, [새로운 주식 찾기]로 새로운 차트에 도전하세요!</li>
+      </ul>
+      <button class="action-btn primary" onclick="closeHelp()">시작하기</button>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon">📈</div>
+      <div class="brand-text">
+        <h1>차트 마스터</h1>
+        <p>캔들차트 예측 & 실전 투자 게임</p>
+      </div>
+    </div>
+    
+    <div class="game-stats">
+      <div class="stat-box">
+        <span class="stat-title">현재 자산</span>
+        <span id="stat-balance" class="stat-val accent">10,000,000 원</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-title">현재 연승</span>
+        <span id="stat-streak" class="stat-val streak">🔥 0 연승</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-title">최고 연승</span>
+        <span id="stat-high-streak" class="stat-val">0 연승</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-title">최고 자산</span>
+        <span id="stat-high-balance" class="stat-val">10,000,000 원</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="game-container">
+    
+    <!-- Left Panel: Chart and Details -->
+    <div class="left-panel">
+      <div class="chart-card">
+        <!-- Loader Indicator -->
+        <div id="chart-loader" class="loader-overlay">
+          <div class="spinner"></div>
+          <div class="loader-text">CORS 프록시를 통해 실제 주식 데이터를 다운로드 중입니다...</div>
+        </div>
+
+        <div class="chart-header">
+          <div class="stock-info">
+            <div class="stock-name-row">
+              <span id="info-name" class="stock-name">삼성전자</span>
+              <span id="info-ticker" class="stock-ticker">005930.KS</span>
+              <span id="info-blind" class="blind-badge" style="display: none;">블라인드 모드 활성</span>
+            </div>
+            <div class="stock-meta">
+              <span id="info-date">날짜: 2024-01-02</span>
+              <span id="info-price">종가: 72,000원</span>
+            </div>
+          </div>
+          
+          <div class="chart-controls">
+            <button class="toggle-btn active" style="font-size:0.75rem; padding:0.3rem 0.6rem;" onclick="openHelp()">도움말</button>
+          </div>
+        </div>
+
+        <!-- Custom Candlestick Data Info bar -->
+        <div id="chart-tooltip" class="chart-tooltip">
+          <div class="tooltip-item">시가 <strong>-</strong></div>
+          <div class="tooltip-item">고가 <strong>-</strong></div>
+          <div class="tooltip-item">저가 <strong>-</strong></div>
+          <div class="tooltip-item">종가 <strong>-</strong></div>
+          <div class="tooltip-item">거래량 <strong>-</strong></div>
+        </div>
+
+        <div class="chart-container-wrapper">
+          <div id="chart-render-target" style="width: 100%; height: 100%;"></div>
+        </div>
+      </div>
+
+      <!-- Terminology Panel -->
+      <div class="terms-box">
+        <h3 style="font-family: var(--font-outfit); font-size:1.1rem; margin-bottom:1rem; border-bottom: 1px solid var(--border-color); padding-bottom:0.5rem;">📚 필수 금융 용어 사전</h3>
+        <div class="terms-grid">
+          <div class="term-item">
+            <span class="term-name">종목코드 (Stock Code)</span>
+            <span class="term-desc">각 주식에 부여된 고유한 번호 (예: 삼성전자는 005930, Apple은 AAPL)</span>
+          </div>
+          <div class="term-item">
+            <span class="term-name">캔들차트 (Candlestick Chart)</span>
+            <span class="term-desc">일정 기간(하루, 일주일 등) 동안의 가격 움직임을 캔들 모양의 막대로 시각화한 그래프</span>
+          </div>
+          <div class="term-item">
+            <span class="term-name">일봉 (Daily Candle)</span>
+            <span class="term-desc">하루 동안 주식의 가격 움직임(시가, 고가, 저가, 종가)을 표현한 캔들차트 한 칸</span>
+          </div>
+          <div class="term-item">
+            <span class="term-name">개장일 (Trading Day)</span>
+            <span class="term-desc">주식시장이 정식으로 열려 거래가 진행되는 날 (공휴일과 주말 제외)</span>
+          </div>
+          <div class="term-item">
+            <span class="term-name">종가 (Closing Price)</span>
+            <span class="term-desc">해당 개장일의 주식 시장 마감 당시 최종 가격</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Panel: Game and Bet Settings -->
+    <div class="right-panel">
+      
+      <!-- Betting Settings Card -->
+      <div class="control-card">
+        <h2 class="card-title">
+          <span>투자 설정</span>
+          <span style="font-size:0.8rem; font-weight:400; color:var(--text-muted);">Step 1</span>
+        </h2>
+        
+        <!-- Leverage Selection -->
+        <div class="control-group">
+          <div class="control-label">
+            <span>레버리지 (Leverage)</span>
+            <span id="leverage-display">1배</span>
+          </div>
+          <div class="toggle-buttons" id="leverage-selector">
+            <button class="toggle-btn active" data-leverage="1">1X</button>
+            <button class="toggle-btn" data-leverage="3">3X</button>
+            <button class="toggle-btn" data-leverage="5">5X</button>
+            <button class="toggle-btn" data-leverage="10">10X</button>
+          </div>
+        </div>
+
+        <!-- Investment Weight -->
+        <div class="control-group">
+          <div class="control-label">
+            <span>투자 비중 (Allocation)</span>
+            <span id="bet-display">100%</span>
+          </div>
+          <div class="ratio-buttons" id="bet-selector">
+            <button class="ratio-btn" data-ratio="0.1">자산 10%</button>
+            <button class="ratio-btn" data-ratio="0.5">자산 50%</button>
+            <button class="ratio-btn active" data-ratio="1.0">자산 100%</button>
+          </div>
+        </div>
+
+        <!-- Estimated Invested Amount -->
+        <div class="control-group" style="background-color:var(--bg-main); padding:0.75rem; border-radius:var(--radius-md); border:1px solid var(--border-color);">
+          <div class="control-label" style="margin-bottom:0;">
+            <span>배팅 금액</span>
+            <span id="invested-amount-val" style="font-family:var(--font-outfit); font-weight:700; color:var(--text-main);">10,000,000 원</span>
+          </div>
+        </div>
+
+        <!-- Predict Buttons -->
+        <div class="decision-buttons">
+          <button id="btn-long" class="decision-btn long" onclick="placeBet('LONG')">
+            <span>📈 상승 예측 (LONG)</span>
+            <span class="btn-subtext">다음날 종가 상승</span>
+          </button>
+          <button id="btn-short" class="decision-btn short" onclick="placeBet('SHORT')">
+            <span>📉 하락 예측 (SHORT)</span>
+            <span class="btn-subtext">다음날 종가 하락</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Stock Selector Card -->
+      <div class="game-options-card" style="margin-top: 1rem;">
+        <h3 style="font-family: var(--font-outfit); font-size:1rem; margin-bottom:0.75rem; display:flex; justify-content:space-between; align-items:center;">
+          <span>🎯 종목 선택</span>
+          <span style="font-size:0.75rem; font-weight:400; color:var(--text-muted);">실제 주가 기반</span>
+        </h3>
+        
+        <div style="display: flex; gap: 0.5rem; margin-bottom: 0.5rem;">
+          <select id="select-stock-preset" style="flex: 1; padding: 0.5rem; background-color: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-main); border-radius: var(--radius-sm); font-size: 0.85rem;">
+            <!-- Will be populated dynamically -->
+          </select>
+          <button class="toggle-btn" style="padding: 0.5rem 0.75rem; font-size: 0.85rem;" onclick="loadSelectedStock()">적용</button>
+        </div>
+        
+        <div style="display: flex; gap: 0.5rem; align-items: center; background-color: var(--bg-main); padding: 0.4rem 0.6rem; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
+          <span style="font-size: 0.75rem; color: var(--text-muted); white-space: nowrap;">종목코드 직접 입력:</span>
+          <input type="text" id="input-custom-ticker" placeholder="예: 005930 또는 AAPL" style="flex: 1; background: transparent; border: none; color: var(--text-main); font-size: 0.85rem; outline: none; font-family: var(--font-outfit);" onkeypress="handleCustomTickerKey(event)">
+          <button class="meta-link" style="background: none; border: none; font-size: 0.75rem; text-decoration: none; font-weight: 700; color: var(--accent-color);" onclick="loadCustomStock()">이동</button>
+        </div>
+      </div>
+
+      <!-- Result Overlay -->
+      <div id="result-panel" class="result-overlay">
+        <div id="result-status" class="result-status win">예측 적중! 🎉</div>
+        <div id="result-details" class="result-details">
+          오늘 종가: 72,000원<br>
+          다음날 종가: 73,500원 (+2.08%)
+        </div>
+        <div id="result-payout" class="result-payout win">+2,080,000 원</div>
+        <button id="btn-next-day" class="action-btn primary" onclick="goToNextDay()">
+          <span>다음 날로 진행 ➔</span>
+        </button>
+      </div>
+
+      <!-- System options -->
+      <div class="game-options-card">
+        <h3 style="font-family: var(--font-outfit); font-size:1rem; margin-bottom:0.75rem;">⚙️ 게임 환경 설정</h3>
+        <div class="options-grid">
+          <label class="checkbox-container">
+            <input type="checkbox" id="opt-blind" onchange="toggleBlindMode()">
+            블라인드 차트
+          </label>
+          <label class="checkbox-container">
+            <input type="checkbox" id="opt-us-color" onchange="toggleColorTheme()">
+            글로벌 색상 (초록/빨강)
+          </label>
+          <label class="checkbox-container">
+            <input type="checkbox" id="opt-sound" checked>
+            음향 효과 활성화
+          </label>
+          <label class="checkbox-container">
+            <input type="checkbox" id="opt-volume" checked onchange="toggleVolumeChart()">
+            거래량 표시
+          </label>
+        </div>
+        
+        <div style="margin-top: 1rem;">
+          <button class="action-btn" onclick="triggerNewGame()">
+            <span>🔄 새로운 주식 찾기</span>
+          </button>
+        </div>
+        
+        <div style="margin-top: 0.5rem;">
+          <button class="action-btn" style="color:#ef4444; border-color:rgba(239,68,68,0.2);" onclick="resetGameAssets()">
+            <span>⚠️ 최고기록 & 자산 초기화</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="meta-controls">
+        <span>프록시: <strong id="current-proxy">CORS Proxy</strong></span>
+        <span>•</span>
+        <span class="meta-link" onclick="openHelp()">게임 규칙 다시보기</span>
+      </div>
+
+    </div>
+
+  </div>
+
+  <script>
+    // Real historical Samsung Electronics (005930.KS) data (6 months) embedded for offline file:/// fallback
+    const PRELOADED_SAMSUNG_DATA = [{"open":102000,"close":100800,"high":102800,"volume":10905526,"low":99900,"time":"2025-12-01"},{"open":101200,"close":103400,"high":103500,"volume":13649487,"low":101000,"time":"2025-12-02"},{"open":104700,"close":104500,"high":105500,"volume":14697927,"low":104000,"time":"2025-12-03"},{"open":103900,"close":105100,"high":105100,"volume":11931145,"low":103200,"time":"2025-12-04"},{"open":105300,"close":108400,"high":108400,"volume":19755571,"low":104600,"time":"2025-12-05"},{"open":109700,"close":109500,"high":110000,"volume":15527762,"low":108000,"time":"2025-12-08"},{"open":108900,"close":108400,"high":109400,"volume":13671800,"low":107300,"time":"2025-12-09"},{"open":108300,"close":108000,"high":109800,"volume":12365092,"low":107400,"time":"2025-12-10"},{"open":109200,"close":107300,"high":110500,"volume":22994507,"low":107300,"time":"2025-12-11"},{"open":107100,"close":108900,"high":108900,"volume":14210314,"low":106800,"time":"2025-12-12"},{"open":105300,"close":104800,"high":105800,"volume":20594654,"low":104600,"time":"2025-12-15"},{"open":104900,"close":102800,"high":105600,"volume":18852079,"low":102700,"time":"2025-12-16"},{"open":103500,"close":107900,"high":108100,"volume":22297611,"low":103400,"time":"2025-12-17"},{"open":106400,"close":107600,"high":108200,"volume":20445631,"low":105700,"time":"2025-12-18"},{"open":109700,"close":106300,"high":109700,"volume":25917098,"low":106200,"time":"2025-12-19"},{"open":109700,"close":110500,"high":110500,"volume":24859171,"low":109300,"time":"2025-12-22"},{"open":110900,"close":111500,"high":112500,"volume":20419187,"low":110400,"time":"2025-12-23"},{"open":112400,"close":111100,"high":112400,"volume":12492939,"low":110900,"time":"2025-12-24"},{"open":112400,"close":117000,"high":117000,"volume":34018174,"low":112400,"time":"2025-12-26"},{"open":119400,"close":119500,"high":119700,"volume":19676004,"low":118200,"time":"2025-12-29"},{"open":119100,"close":119900,"high":121200,"volume":19746349,"low":118700,"time":"2025-12-30"},{"open":120200,"close":128500,"high":128500,"volume":30463279,"low":120200,"time":"2026-01-02"},{"open":134600,"close":138100,"high":138600,"volume":42863376,"low":133600,"time":"2026-01-05"},{"open":135300,"close":138900,"high":139300,"volume":45321341,"low":132700,"time":"2026-01-06"},{"open":143500,"close":141000,"high":144400,"volume":46317413,"low":137600,"time":"2026-01-07"},{"open":138300,"close":138800,"high":144500,"volume":41449329,"low":138300,"time":"2026-01-08"},{"open":136000,"close":139000,"high":140700,"volume":29520566,"low":135200,"time":"2026-01-09"},{"open":141000,"close":138800,"high":142000,"volume":26271134,"low":136900,"time":"2026-01-12"},{"open":139800,"close":137600,"high":140200,"volume":22384699,"low":136900,"time":"2026-01-13"},{"open":137000,"close":140300,"high":140300,"volume":18444394,"low":136800,"time":"2026-01-14"},{"open":139000,"close":143900,"high":144000,"volume":24701126,"low":138300,"time":"2026-01-15"},{"open":145300,"close":148900,"high":149500,"volume":30000219,"low":144300,"time":"2026-01-16"},{"open":147200,"close":149300,"high":150600,"volume":22762497,"low":146600,"time":"2026-01-19"},{"open":148500,"close":145200,"high":149300,"volume":24059218,"low":143900,"time":"2026-01-20"},{"open":141900,"close":149500,"high":149800,"volume":31703610,"low":141800,"time":"2026-01-21"},{"open":155000,"close":152300,"high":157000,"volume":32073624,"low":150800,"time":"2026-01-22"},{"open":154700,"close":152100,"high":156000,"volume":25407497,"low":150100,"time":"2026-01-23"},{"open":154900,"close":152100,"high":156400,"volume":20561689,"low":151500,"time":"2026-01-26"},{"open":150500,"close":159500,"high":159500,"volume":29423670,"low":149200,"time":"2026-01-27"},{"open":162600,"close":162400,"high":163300,"volume":29456431,"low":160200,"time":"2026-01-28"},{"open":166200,"close":160700,"high":166600,"volume":36087223,"low":157100,"time":"2026-01-29"},{"open":160100,"close":160500,"high":166500,"volume":40557267,"low":160100,"time":"2026-01-30"},{"open":155700,"close":150400,"high":159600,"volume":39748369,"low":150400,"time":"2026-02-02"},{"open":157900,"close":167500,"high":167500,"volume":36529813,"low":157200,"time":"2026-02-03"},{"open":163500,"close":169100,"high":169400,"volume":29943042,"low":163100,"time":"2026-02-04"},{"open":162000,"close":159300,"high":164000,"volume":38435228,"low":158500,"time":"2026-02-05"},{"open":154100,"close":158600,"high":160300,"volume":36358081,"low":151600,"time":"2026-02-06"},{"open":168600,"close":166400,"high":168700,"volume":25098971,"low":165000,"time":"2026-02-09"},{"open":167400,"close":165800,"high":168100,"volume":19369566,"low":165500,"time":"2026-02-10"},{"open":164000,"close":167800,"high":168600,"volume":22760242,"low":162000,"time":"2026-02-11"},{"open":171200,"close":178600,"high":179600,"volume":41296011,"low":170100,"time":"2026-02-12"},{"open":179500,"close":181200,"high":184400,"volume":34454192,"low":178900,"time":"2026-02-13"},{"open":188000,"close":190000,"high":190900,"volume":27049388,"low":187100,"time":"2026-02-19"},{"open":190000,"close":190100,"high":190300,"volume":24213880,"low":188600,"time":"2026-02-20"},{"open":194400,"close":193000,"high":197600,"volume":26364684,"low":190500,"time":"2026-02-23"},{"open":193000,"close":200000,"high":200000,"volume":28060617,"low":192000,"time":"2026-02-24"},{"open":202500,"close":203500,"high":206000,"volume":26987996,"low":201000,"time":"2026-02-25"},{"open":206500,"close":218000,"high":219000,"volume":30095763,"low":206000,"time":"2026-02-26"},{"open":210000,"close":216500,"high":223000,"volume":51774768,"low":210000,"time":"2026-02-27"},{"open":209500,"close":195100,"high":212500,"volume":54879010,"low":195100,"time":"2026-03-03"},{"open":184200,"close":172200,"high":195900,"volume":89427954,"low":171900,"time":"2026-03-04"},{"open":195000,"close":191600,"high":199700,"volume":53959129,"low":188100,"time":"2026-03-05"},{"open":186100,"close":188200,"high":189700,"volume":29522650,"low":181000,"time":"2026-03-06"},{"open":173500,"close":173500,"high":175500,"volume":43066020,"low":167300,"time":"2026-03-09"},{"open":187600,"close":187900,"high":191500,"volume":33530170,"low":184300,"time":"2026-03-10"},{"open":193000,"close":190000,"high":194800,"volume":24311356,"low":187700,"time":"2026-03-11"},{"open":186600,"close":187900,"high":190000,"volume":20440753,"low":185900,"time":"2026-03-12"},{"open":180000,"close":183500,"high":186200,"volume":19566331,"low":179900,"time":"2026-03-13"},{"open":184600,"close":188700,"high":189000,"volume":19747901,"low":183600,"time":"2026-03-16"},{"open":198000,"close":193900,"high":198000,"volume":20300082,"low":193100,"time":"2026-03-17"},{"open":200500,"close":208500,"high":209000,"volume":25148481,"low":199700,"time":"2026-03-18"},{"open":199900,"close":200500,"high":205000,"volume":19884483,"low":199600,"time":"2026-03-19"},{"open":202000,"close":199400,"high":202500,"volume":35279762,"low":199000,"time":"2026-03-20"},{"open":190500,"close":186300,"high":191200,"volume":30268173,"low":186300,"time":"2026-03-23"},{"open":195500,"close":189700,"high":196000,"volume":25458914,"low":185500,"time":"2026-03-24"},{"open":193700,"close":189000,"high":196400,"volume":22995904,"low":189000,"time":"2026-03-25"},{"open":185500,"close":180100,"high":185900,"volume":32074131,"low":178900,"time":"2026-03-26"},{"open":172100,"close":180100,"high":181700,"volume":29138966,"low":172000,"time":"2026-03-27"},{"open":171000,"close":176300,"high":176650,"volume":22269147,"low":170600,"time":"2026-03-30"},{"open":170000,"close":167200,"high":174700,"volume":38659593,"low":167000,"time":"2026-03-31"},{"open":179000,"close":189650,"high":190800,"volume":32390251,"low":178000,"time":"2026-04-01"},{"open":192600,"close":178400,"high":193600,"volume":38615231,"low":175000,"time":"2026-04-02"},{"open":184200,"close":186200,"high":187200,"volume":20194447,"low":182700,"time":"2026-04-03"},{"open":190900,"close":193100,"high":194600,"volume":20635958,"low":190100,"time":"2026-04-06"},{"open":202000,"close":196500,"high":202500,"volume":30848053,"low":192400,"time":"2026-04-07"},{"open":214000,"close":210500,"high":214500,"volume":35890973,"low":207500,"time":"2026-04-08"},{"open":207000,"close":204000,"high":207500,"volume":42320839,"low":202000,"time":"2026-04-09"},{"open":208500,"close":206000,"high":211000,"volume":18244459,"low":205500,"time":"2026-04-10"},{"open":198200,"close":201000,"high":203000,"volume":19603415,"low":198200,"time":"2026-04-13"},{"open":208000,"close":206500,"high":210000,"volume":23672078,"low":205500,"time":"2026-04-14"},{"open":215000,"close":211000,"high":215500,"volume":24092884,"low":210000,"time":"2026-04-15"},{"open":212000,"close":217500,"high":218000,"volume":21499788,"low":210500,"time":"2026-04-16"},{"open":217000,"close":216000,"high":218000,"volume":18079322,"low":215000,"time":"2026-04-17"},{"open":214500,"close":214500,"high":219000,"volume":17107741,"low":213000,"time":"2026-04-20"},{"open":218000,"close":219000,"high":220000,"volume":16752132,"low":216000,"time":"2026-04-21"},{"open":218500,"close":217500,"high":222500,"volume":16823480,"low":215500,"time":"2026-04-22"},{"open":223000,"close":224500,"high":229500,"volume":34525485,"low":216000,"time":"2026-04-23"},{"open":224000,"close":219500,"high":225000,"volume":19626666,"low":216500,"time":"2026-04-24"},{"open":220000,"close":224500,"high":226000,"volume":22870374,"low":218500,"time":"2026-04-27"},{"open":224000,"close":222000,"high":226000,"volume":18444490,"low":221500,"time":"2026-04-28"},{"open":219500,"close":226000,"high":228000,"volume":20363756,"low":218500,"time":"2026-04-29"},{"open":229000,"close":220500,"high":230000,"volume":22161975,"low":220500,"time":"2026-04-30"},{"open":228000,"close":232500,"high":232500,"volume":32920816,"low":224000,"time":"2026-05-04"},{"open":254000,"close":266000,"high":270000,"volume":53097996,"low":251000,"time":"2026-05-06"},{"open":272000,"close":271500,"high":277000,"volume":41404687,"low":260000,"time":"2026-05-07"},{"open":260000,"close":268500,"high":270000,"volume":25875880,"low":260000,"time":"2026-05-08"},{"open":284500,"close":285500,"high":288500,"volume":36031094,"low":280000,"time":"2026-05-11"},{"open":290000,"close":279000,"high":291500,"volume":41211149,"low":266000,"time":"2026-05-12"},{"open":264000,"close":284000,"high":285500,"volume":35540134,"low":262000,"time":"2026-05-13"},{"open":282000,"close":296000,"high":299500,"volume":39314752,"low":282000,"time":"2026-05-14"},{"open":291000,"close":270500,"high":296500,"volume":38075487,"low":266000,"time":"2026-05-15"},{"open":269500,"close":281000,"high":288500,"volume":33555214,"low":262000,"time":"2026-05-18"},{"open":274000,"close":275500,"high":281500,"volume":30767569,"low":266000,"time":"2026-05-19"},{"open":278000,"close":276000,"high":282500,"volume":35662077,"low":263500,"time":"2026-05-20"},{"open":291000,"close":299500,"high":299500,"volume":36168689,"low":287000,"time":"2026-05-21"},{"open":300000,"close":292500,"high":300500,"volume":18395274,"low":292000,"time":"2026-05-22"},{"open":298000,"close":299000,"high":302000,"volume":23441371,"low":297500,"time":"2026-05-26"},{"open":321500,"close":307000,"high":323000,"volume":33916688,"low":306000,"time":"2026-05-27"},{"open":305000,"close":299500,"high":306500,"volume":30195334,"low":287500,"time":"2026-05-28"},{"open":309500,"close":317000,"high":319000,"volume":37241537,"low":305500,"time":"2026-05-29"}];
+
+    // Audio System Synthesizer using Web Audio API (No files needed!)
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    
+    function playSound(type) {
+      if (!document.getElementById('opt-sound').checked) return;
+      
+      try {
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        
+        const now = audioCtx.currentTime;
+        
+        if (type === 'click') {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(600, now);
+          osc.frequency.exponentialRampToValueAtTime(300, now + 0.1);
+          
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+          
+          osc.start(now);
+          osc.stop(now + 0.1);
+        } else if (type === 'success') {
+          // Double ding (retro win)
+          const osc1 = audioCtx.createOscillator();
+          const osc2 = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          
+          osc1.connect(gain);
+          osc2.connect(gain);
+          gain.connect(audioCtx.destination);
+          
+          osc1.type = 'triangle';
+          osc1.frequency.setValueAtTime(523.25, now); // C5
+          osc1.frequency.setValueAtTime(659.25, now + 0.1); // E5
+          osc1.frequency.setValueAtTime(783.99, now + 0.2); // G5
+          osc1.frequency.setValueAtTime(1046.50, now + 0.3); // C6
+          
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+          
+          osc1.start(now);
+          osc1.stop(now + 0.5);
+        } else if (type === 'fail') {
+          // Low buzzing fall
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.linearRampToValueAtTime(110, now + 0.4);
+          
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+          
+          osc.start(now);
+          osc.stop(now + 0.4);
+        } else if (type === 'applause') {
+          // Sparkle sounds
+          for (let i = 0; i < 4; i++) {
+            const timeOffset = i * 0.15;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(1200 + i * 200, now + timeOffset);
+            
+            gain.gain.setValueAtTime(0.05, now + timeOffset);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + timeOffset + 0.15);
+            
+            osc.start(now + timeOffset);
+            osc.stop(now + timeOffset + 0.15);
+          }
+        }
+      } catch (err) {
+        console.warn('Audio play failed:', err);
+      }
+    }
+
+    // Confetti System (Canvas Based Particles)
+    const canvas = document.getElementById('confetti-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    let animationFrameId;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    class ConfettiParticle {
+      constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        this.size = Math.random() * 8 + 4;
+        this.color = `hsl(${Math.random() * 360}, 90%, 60%)`;
+        this.speedX = Math.random() * 6 - 3;
+        this.speedY = Math.random() * -10 - 5;
+        this.gravity = 0.3;
+        this.rotation = Math.random() * 360;
+        this.rotationSpeed = Math.random() * 10 - 5;
+        this.opacity = 1;
+      }
+      update() {
+        this.speedY += this.gravity;
+        this.x += this.speedX;
+        this.y += this.speedY;
+        this.rotation += this.rotationSpeed;
+        if (this.y > canvas.height) {
+          this.opacity -= 0.05;
+        }
+      }
+      draw() {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate((this.rotation * Math.PI) / 180);
+        ctx.fillStyle = this.color;
+        ctx.globalAlpha = this.opacity;
+        ctx.fillRect(-this.size / 2, -this.size / 2, this.size, this.size);
+        ctx.restore();
+      }
+    }
+
+    function startConfetti() {
+      // Spawn particles from both bottom corners and middle
+      for (let i = 0; i < 150; i++) {
+        setTimeout(() => {
+          particles.push(new ConfettiParticle(Math.random() * canvas.width, canvas.height));
+        }, Math.random() * 200);
+      }
+      if (particles.length > 0) {
+        cancelAnimationFrame(animationFrameId);
+        animateConfetti();
+      }
+    }
+
+    function animateConfetti() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles = particles.filter(p => p.opacity > 0 && p.y <= canvas.height + 50);
+      particles.forEach(p => {
+        p.update();
+        p.draw();
+      });
+      if (particles.length > 0) {
+        animationFrameId = requestAnimationFrame(animateConfetti);
+      }
+    }
+
+    // List of stocks (KOSPI & KOSDAQ and US Giants) for the game
+    const STOCKS_POOL = [
+      { ticker: '005930.KS', name: '삼성전자', type: 'KR' },
+      { ticker: '000660.KS', name: 'SK하이닉스', type: 'KR' },
+      { ticker: '035420.KS', name: 'NAVER', type: 'KR' },
+      { ticker: '035720.KS', name: '카카오', type: 'KR' },
+      { ticker: '005380.KS', name: '현대자동차', type: 'KR' },
+      { ticker: '051910.KS', name: 'LG화학', type: 'KR' },
+      { ticker: '005490.KS', name: 'POSCO홀딩스', type: 'KR' },
+      { ticker: 'AAPL', name: 'Apple Inc.', type: 'US' },
+      { ticker: 'TSLA', name: 'Tesla Inc.', type: 'US' },
+      { ticker: 'NVDA', name: 'NVIDIA Corp.', type: 'US' },
+      { ticker: 'MSFT', name: 'Microsoft Corp.', type: 'US' },
+      { ticker: 'GOOGL', name: 'Alphabet Inc.', type: 'US' },
+      { ticker: 'AMZN', name: 'Amazon.com Inc.', type: 'US' },
+      { ticker: 'NFLX', name: 'Netflix Inc.', type: 'US' }
+    ];
+
+    // CORS Proxy List
+    const CORS_PROXIES = [
+      { 
+        name: 'Local Python Proxy', 
+        get: (url) => {
+          const ticker = url.split('/chart/')[1].split('?')[0];
+          return `http://localhost:5000/api/stock?ticker=${ticker}`;
+        }, 
+        isWrapped: false 
+      },
+      { name: 'CORSProxy.io', get: (url) => `https://corsproxy.io/?url=${encodeURIComponent(url)}`, isWrapped: false },
+      { name: 'AllOrigins Proxy', get: (url) => `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`, isWrapped: true },
+      { name: 'Codetabs Proxy', get: (url) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(url)}`, isWrapped: false },
+      { name: 'Direct Access', get: (url) => url, isWrapped: false }
+    ];
+    let currentProxyIndex = 0;
+
+    // Game state variables
+    let gameData = {
+      balance: 10000000,          // Starting capital: 10,000,000 KRW
+      streak: 0,
+      highStreak: 0,
+      highBalance: 10000000,
+      
+      // Stock specific data
+      currentStock: null,
+      fullCandleData: [],         // The entire array of candle points parsed
+      currentIndex: 30,           // Current visible index (T)
+      visibleCount: 30,           // Initial number of days to show (T-30 to T)
+      
+      // Trade specific data
+      selectedLeverage: 1,
+      selectedRatio: 1.0,         // Allocation percentage (10%, 50%, 100%)
+      hasBet: false
+    };
+
+    // TradingView Chart settings
+    let chartObj = null;
+    let candlestickSeries = null;
+    let volumeSeries = null;
+    let sma5Series = null;
+    let sma20Series = null;
+
+    // Toast notification function
+    function showToast(message) {
+      const toast = document.getElementById('toast-notify');
+      toast.innerText = message;
+      toast.classList.add('show');
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 3000);
+    }
+
+    // Load High Scores from Local Storage
+    function loadSavedStats() {
+      const savedBalance = localStorage.getItem('chart_master_balance');
+      const savedStreak = localStorage.getItem('chart_master_high_streak');
+      const savedHighBalance = localStorage.getItem('chart_master_high_balance');
+      
+      if (savedBalance !== null) gameData.balance = parseFloat(savedBalance);
+      if (savedStreak !== null) gameData.highStreak = parseInt(savedStreak);
+      if (savedHighBalance !== null) gameData.highBalance = parseFloat(savedHighBalance);
+      
+      updateUIStats();
+    }
+
+    // Save Stats to Local Storage
+    function saveStats() {
+      localStorage.setItem('chart_master_balance', gameData.balance);
+      localStorage.setItem('chart_master_high_streak', gameData.highStreak);
+      localStorage.setItem('chart_master_high_balance', gameData.highBalance);
+    }
+
+    // Reset Game Stats
+    function resetGameAssets() {
+      if (confirm("정말 모든 기록과 자산을 초기화하시겠습니까? 처음 시작으로 돌아갑니다.")) {
+        localStorage.clear();
+        gameData.balance = 10000000;
+        gameData.streak = 0;
+        gameData.highStreak = 0;
+        gameData.highBalance = 10000000;
+        saveStats();
+        updateUIStats();
+        showToast("자산 및 최고 기록이 초기화되었습니다.");
+        triggerNewGame();
+      }
+    }
+
+    // Format currency based on Stock Type
+    function formatCurrency(value, type) {
+      if (type === 'US') {
+        return '$' + parseFloat(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      } else {
+        return Math.round(value).toLocaleString() + ' 원';
+      }
+    }
+
+    // Update Stats Display in UI
+    function updateUIStats() {
+      const balanceDisplay = formatCurrency(gameData.balance, gameData.currentStock?.type || 'KR');
+      const highBalanceDisplay = formatCurrency(gameData.highBalance, gameData.currentStock?.type || 'KR');
+      
+      document.getElementById('stat-balance').innerText = balanceDisplay;
+      document.getElementById('stat-streak').innerText = `🔥 ${gameData.streak} 연승`;
+      document.getElementById('stat-high-streak').innerText = `${gameData.highStreak} 연승`;
+      document.getElementById('stat-high-balance').innerText = highBalanceDisplay;
+      
+      // Update bet calculations
+      const invested = gameData.balance * gameData.selectedRatio;
+      document.getElementById('invested-amount-val').innerText = formatCurrency(invested, gameData.currentStock?.type || 'KR');
+    }
+
+    // Initialize TradingView Lightweight Chart
+    function initChart() {
+      const targetDiv = document.getElementById('chart-render-target');
+      targetDiv.innerHTML = ''; // Clear target
+      
+      const isGlobalColor = document.getElementById('opt-us-color').checked;
+      const upColor = isGlobalColor ? varValue('--up-color-us') : varValue('--up-color');
+      const downColor = isGlobalColor ? varValue('--down-color-us') : varValue('--down-color');
+      
+      chartObj = LightweightCharts.createChart(targetDiv, {
+        layout: {
+          backgroundColor: '#12161A',
+          textColor: '#848E9C',
+          fontSize: 11,
+          fontFamily: 'Inter, sans-serif'
+        },
+        grid: {
+          vertLines: { color: 'rgba(43, 47, 54, 0.5)' },
+          horzLines: { color: 'rgba(43, 47, 54, 0.5)' }
+        },
+        crosshair: {
+          mode: LightweightCharts.CrosshairMode.Normal,
+        },
+        priceScale: {
+          borderColor: '#2B2F36',
+        },
+        timeScale: {
+          borderColor: '#2B2F36',
+          timeVisible: true,
+          secondsVisible: false
+        }
+      });
+      
+      // Candlestick series
+      candlestickSeries = chartObj.addCandlestickSeries({
+        upColor: upColor,
+        downColor: downColor,
+        borderUpColor: upColor,
+        borderDownColor: downColor,
+        wickUpColor: upColor,
+        wickDownColor: downColor
+      });
+      
+      // Volume series
+      volumeSeries = chartObj.addHistogramSeries({
+        color: '#26a69a',
+        priceFormat: { type: 'volume' },
+        priceScaleId: '', // overlay volume on main chart
+        scaleMargins: {
+          top: 0.8, // volume is displayed at the bottom 20%
+          bottom: 0,
+        },
+      });
+
+      // Simple Moving Averages lines
+      sma5Series = chartObj.addLineSeries({
+        color: '#ff4d4d',
+        lineWidth: 1.5,
+        title: 'SMA 5'
+      });
+
+      sma20Series = chartObj.addLineSeries({
+        color: '#f0b90b',
+        lineWidth: 1.5,
+        title: 'SMA 20'
+      });
+
+      // Responsive resize
+      const resizeObserver = new ResizeObserver(entries => {
+        if (entries.length === 0 || !entries[0]) return;
+        const { width, height } = entries[0].contentRect;
+        chartObj.applyOptions({ width, height });
+      });
+      resizeObserver.observe(targetDiv);
+
+      // Tooltip overlay update on crosshair movement
+      chartObj.subscribeCrosshairMove((param) => {
+        const tooltip = document.getElementById('chart-tooltip');
+        if (!param.time || param.point === undefined || !param.seriesPrices.size) {
+          // Show today's/last visible bar data as default
+          displayDefaultTooltip();
+          return;
+        }
+
+        const candleData = param.seriesPrices.get(candlestickSeries);
+        const volumeVal = param.seriesPrices.get(volumeSeries);
+        
+        if (candleData) {
+          updateTooltipDOM(candleData.open, candleData.high, candleData.low, candleData.close, volumeVal || 0);
+        }
+      });
+    }
+
+    // Read CSS variables programmatically
+    function varValue(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    // Helper to display tooltip data in DOM
+    function updateTooltipDOM(open, high, low, close, volume) {
+      const tooltip = document.getElementById('chart-tooltip');
+      const isGlobalColor = document.getElementById('opt-us-color').checked;
+      const upStyle = isGlobalColor ? 'color: var(--up-color-us)' : 'color: var(--up-color)';
+      const downStyle = isGlobalColor ? 'color: var(--down-color-us)' : 'color: var(--down-color)';
+      
+      const priceType = gameData.currentStock?.type || 'KR';
+      const change = close - open;
+      const changeColor = change >= 0 ? upStyle : downStyle;
+      const changeSign = change >= 0 ? '▲' : '▼';
+      
+      tooltip.innerHTML = `
+        <div class="tooltip-item">시가: <strong>${open.toLocaleString()}</strong></div>
+        <div class="tooltip-item">고가: <strong style="${upStyle}">${high.toLocaleString()}</strong></div>
+        <div class="tooltip-item">저가: <strong style="${downStyle}">${low.toLocaleString()}</strong></div>
+        <div class="tooltip-item">종가: <strong style="${changeColor}">${close.toLocaleString()} ${changeSign}</strong></div>
+        <div class="tooltip-item">거래량: <strong>${Math.round(volume).toLocaleString()}</strong></div>
+      `;
+    }
+
+    // Default tooltip showing the current day's price
+    function displayDefaultTooltip() {
+      if (gameData.fullCandleData.length === 0) return;
+      const currentPoint = gameData.fullCandleData[gameData.currentIndex];
+      if (currentPoint) {
+        updateTooltipDOM(currentPoint.open, currentPoint.high, currentPoint.low, currentPoint.close, currentPoint.volume);
+      }
+    }
+
+    // Fetch Stock Data with fallback proxies
+    async function fetchStockData(ticker) {
+      // Fetch at least 2 years to have rich trading days
+      const url = `https://query1.finance.yahoo.com/v8/finance/chart/${ticker}?interval=1d&range=2y`;
+      
+      document.getElementById('chart-loader').style.display = 'flex';
+      
+      let attempts = 0;
+      let success = false;
+      
+      for (let i = 0; i < CORS_PROXIES.length; i++) {
+        const proxyIndex = (currentProxyIndex + i) % CORS_PROXIES.length;
+        const proxy = CORS_PROXIES[proxyIndex];
+        const proxyUrl = proxy.get(url);
+        document.getElementById('current-proxy').innerText = proxy.name;
+        
+        console.log(`Trying Proxy: ${proxy.name} via ${proxyUrl}`);
+        
+        try {
+          // Use an AbortController for fetch timeout (6 seconds)
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 6000);
+          
+          const response = await fetch(proxyUrl, {
+            signal: controller.signal
+          });
+          
+          clearTimeout(timeoutId);
+          
+          if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+          }
+          
+          let resultJson;
+          
+          if (proxy.isWrapped) {
+            const wrapper = await response.json();
+            if (!wrapper.contents) {
+              throw new Error("Wrapper contents missing");
+            }
+            resultJson = JSON.parse(wrapper.contents);
+          } else {
+            const textData = await response.text();
+            if (textData.includes("Too Many Requests") || textData.includes("Edge: ")) {
+              throw new Error("Rate limit exceeded on proxy server");
+            }
+            resultJson = JSON.parse(textData);
+          }
+          
+          // Verify format
+          const result = resultJson.chart?.result?.[0];
+          if (!result || !result.timestamp || result.timestamp.length < 30) {
+            throw new Error("Invalid or insufficient data points returned");
+          }
+          
+          parseChartData(result);
+          success = true;
+          currentProxyIndex = proxyIndex; // remember working proxy index
+          console.log(`Successfully fetched data for ${ticker} via ${proxy.name}`);
+          
+          // Update game label
+          document.getElementById('current-proxy').innerHTML = `<span style="color:#0ECB81;">실시간 (${proxy.name})</span>`;
+          break; // Exit loop
+        } catch (err) {
+          console.warn(`Proxy ${proxy.name} failed:`, err);
+        }
+      }
+      
+      document.getElementById('chart-loader').style.display = 'none';
+      
+      if (!success) {
+        console.warn("All proxies failed! Falling back to simulated offline stock data.");
+        // Switch to simulation mode
+        activateSimulationMode(ticker);
+      }
+    }
+
+    // Activate Simulation Mode (Generate Mock Data or Load Preloaded Data)
+    function activateSimulationMode(ticker) {
+      const stockInPool = STOCKS_POOL.find(s => s.ticker === ticker) || 
+                          STOCKS_POOL.find(s => s.ticker.includes(ticker)) || 
+                          { name: `시뮬레이션 (${ticker})`, type: 'US' };
+                          
+      const mockStockName = stockInPool.name;
+      
+      let mockData;
+      let isPreloaded = false;
+      
+      // If the ticker is Samsung Electronics, use the real preloaded data!
+      if (ticker === '005930.KS' || ticker === '005930') {
+        // Filter out duplicates (safety check)
+        const seen = new Set();
+        mockData = [];
+        PRELOADED_SAMSUNG_DATA.forEach(d => {
+          if (!seen.has(d.time)) {
+            seen.add(d.time);
+            mockData.push(d);
+          }
+        });
+        isPreloaded = true;
+      } else {
+        mockData = generateMockData(mockStockName, ticker, stockInPool.type);
+      }
+      
+      gameData.fullCandleData = mockData;
+      calculateSMAs();
+      
+      // Select index T
+      const dataLength = gameData.fullCandleData.length;
+      const minStart = 35;
+      const maxStart = dataLength - 15;
+      gameData.currentIndex = Math.floor(Math.random() * (maxStart - minStart + 1)) + minStart;
+      
+      renderVisibleChart();
+      displayDefaultTooltip();
+      
+      // Update proxy label in UI to show offline mode
+      if (isPreloaded) {
+        document.getElementById('current-proxy').innerHTML = `<span style="color:#FFA500;">오프라인 (내장 데이터)</span>`;
+        showToast("데이터 로딩 실패로 내장된 삼성전자 실제 역사적 데이터로 작동합니다.");
+      } else {
+        document.getElementById('current-proxy').innerHTML = `<span style="color:#FF5A5F;">오프라인 시뮬레이션</span>`;
+        showToast("데이터 연동 실패로 오프라인 시뮬레이션 모드로 작동합니다.");
+      }
+    }
+
+    // Generate highly realistic mock candle data
+    function generateMockData(stockName, ticker, type) {
+      const data = [];
+      let price = type === 'US' ? (Math.random() * 200 + 50) : (Math.random() * 80000 + 20000); // starting price
+      
+      // Determine daily drift (trend) and volatility
+      const trend = (Math.random() * 0.12 - 0.05) / 100; // slight upward or downward trend
+      const volatility = (Math.random() * 2.5 + 1.2) / 100;  // daily volatility
+      
+      let currentDate = new Date();
+      currentDate.setDate(currentDate.getDate() - 350); // 350 days ago
+      
+      for (let i = 0; i < 350; i++) {
+        // Skip weekends
+        while (currentDate.getDay() === 0 || currentDate.getDay() === 6) {
+          currentDate.setDate(currentDate.getDate() + 1);
+        }
+        
+        const open = price;
+        const changePercent = trend + volatility * (Math.random() * 2 - 1);
+        let close = price * (1 + changePercent);
+        
+        if (close < (type === 'US' ? 5 : 500)) close = type === 'US' ? 5 : 500;
+        
+        const high = Math.max(open, close) * (1 + Math.random() * 0.015);
+        const low = Math.min(open, close) * (1 - Math.random() * 0.015);
+        
+        const volume = Math.floor(Math.random() * 800000 + 200000);
+        
+        const yyyy = currentDate.getFullYear();
+        const mm = String(currentDate.getMonth() + 1).padStart(2, '0');
+        const dd = String(currentDate.getDate()).padStart(2, '0');
+        
+        data.push({
+          time: `${yyyy}-${mm}-${dd}`,
+          open: type === 'US' ? parseFloat(open.toFixed(2)) : Math.round(open),
+          high: type === 'US' ? parseFloat(high.toFixed(2)) : Math.round(high),
+          low: type === 'US' ? parseFloat(low.toFixed(2)) : Math.round(low),
+          close: type === 'US' ? parseFloat(close.toFixed(2)) : Math.round(close),
+          volume: volume
+        });
+        
+        price = close;
+        currentDate.setDate(currentDate.getDate() + 1);
+      }
+      
+      return data;
+    }
+
+    // Parse Yahoo JSON data into usable game format
+    function parseChartData(chartResult) {
+      const timestamps = chartResult.timestamp || [];
+      const quote = chartResult.indicators?.quote?.[0] || {};
+      const opens = quote.open || [];
+      const highs = quote.high || [];
+      const lows = quote.low || [];
+      const closes = quote.close || [];
+      const volumes = quote.volume || [];
+      
+      const parsed = [];
+      for (let i = 0; i < timestamps.length; i++) {
+        // filter out null/undefined price days strictly
+        if (typeof opens[i] === 'number' && typeof highs[i] === 'number' && typeof lows[i] === 'number' && typeof closes[i] === 'number') {
+          const date = new Date(timestamps[i] * 1000);
+          const yyyy = date.getFullYear();
+          const mm = String(date.getMonth() + 1).padStart(2, '0');
+          const dd = String(date.getDate()).padStart(2, '0');
+          
+          parsed.push({
+            time: `${yyyy}-${mm}-${dd}`,
+            open: opens[i],
+            high: highs[i],
+            low: lows[i],
+            close: closes[i],
+            volume: typeof volumes[i] === 'number' ? volumes[i] : 0
+          });
+        }
+      }
+      
+      // Calculate SMAs
+      gameData.fullCandleData = parsed;
+      calculateSMAs();
+    }
+
+    // Calculate SMA data points
+    function calculateSMAs() {
+      const data = gameData.fullCandleData;
+      if (!data || data.length === 0) return;
+      
+      // SMA 5
+      for (let i = 0; i < data.length; i++) {
+        if (i >= 4) {
+          let sum = 0;
+          for (let j = 0; j < 5; j++) sum += (data[i-j]?.close || 0);
+          data[i].sma5 = sum / 5;
+        } else {
+          data[i].sma5 = null;
+        }
+      }
+      
+      // SMA 20
+      for (let i = 0; i < data.length; i++) {
+        if (i >= 19) {
+          let sum = 0;
+          for (let j = 0; j < 20; j++) sum += (data[i-j]?.close || 0);
+          data[i].sma20 = sum / 20;
+        } else {
+          data[i].sma20 = null;
+        }
+      }
+    }
+
+    // Set up a new round of game
+    async function triggerNewGame() {
+      playSound('click');
+      // Pick a random stock
+      const randomStock = STOCKS_POOL[Math.floor(Math.random() * STOCKS_POOL.length)];
+      gameData.currentStock = randomStock;
+      
+      // Reset bet state
+      gameData.hasBet = false;
+      document.getElementById('result-panel').style.display = 'none';
+      document.getElementById('btn-long').disabled = false;
+      document.getElementById('btn-short').disabled = false;
+      
+      // Re-enable settings
+      enableControls(true);
+      
+      updateUIStats();
+      updateInfoTexts();
+      
+      try {
+        await fetchStockData(randomStock.ticker);
+        
+        // Pick a random starting index (T) leaving enough space at the end for predictions
+        // Let's say at least 40 days of history required, and we can play at least 15 days
+        const dataLength = gameData.fullCandleData.length;
+        if (dataLength < 60) {
+          throw new Error("차트 데이터가 너무 부족합니다. 다시 시도해 주세요.");
+        }
+        
+        // Pick a index between index 35 and dataLength - 15
+        const minStart = 35;
+        const maxStart = dataLength - 15;
+        gameData.currentIndex = Math.floor(Math.random() * (maxStart - minStart + 1)) + minStart;
+        
+        renderVisibleChart();
+        displayDefaultTooltip();
+        showToast("무작위 주식과 날짜가 로드되었습니다! 차트를 분석하세요.");
+      } catch (err) {
+        showToast(err.message);
+        console.error(err);
+      }
+    }
+
+    // Render visible chart data based on currentIndex (T)
+    function renderVisibleChart() {
+      const end = gameData.currentIndex;
+      const count = gameData.visibleCount;
+      const start = Math.max(0, end - count + 1);
+      
+      const visibleData = gameData.fullCandleData.slice(start, end + 1);
+      
+      // Map structures
+      const candles = visibleData.map(d => ({
+        time: d.time,
+        open: d.open,
+        high: d.high,
+        low: d.low,
+        close: d.close
+      }));
+      
+      const isGlobalColor = document.getElementById('opt-us-color').checked;
+      const upColor = isGlobalColor ? varValue('--up-color-us') : varValue('--up-color');
+      const downColor = isGlobalColor ? varValue('--down-color-us') : varValue('--down-color');
+      
+      // Volume colors match candle direction
+      const volumes = visibleData.map(d => ({
+        time: d.time,
+        value: d.volume,
+        color: d.close >= d.open ? upColor : downColor
+      }));
+      
+      // SMA
+      const sma5 = visibleData.filter(d => d.sma5 !== null).map(d => ({ time: d.time, value: d.sma5 }));
+      const sma20 = visibleData.filter(d => d.sma20 !== null).map(d => ({ time: d.time, value: d.sma20 }));
+      
+      // Populate charts
+      candlestickSeries.setData(candles);
+      volumeSeries.setData(volumes);
+      sma5Series.setData(sma5);
+      sma20Series.setData(sma20);
+      
+      // Update Info display
+      const currentBar = gameData.fullCandleData[end];
+      document.getElementById('info-date').innerText = `개장일: ${currentBar.time}`;
+      document.getElementById('info-price').innerText = `종가: ${formatCurrency(currentBar.close, gameData.currentStock.type)}`;
+      
+      // Fit screen nicely
+      chartObj.timeScale().fitContent();
+    }
+
+    // Blind mode UI updates
+    function updateInfoTexts() {
+      const isBlind = document.getElementById('opt-blind').checked;
+      
+      if (isBlind) {
+        document.getElementById('info-name').innerText = '미지의 종목 (Mystery Stock)';
+        document.getElementById('info-ticker').innerText = 'XXXXXX';
+        document.getElementById('info-blind').style.display = 'inline';
+      } else {
+        if (gameData.currentStock) {
+          document.getElementById('info-name').innerText = gameData.currentStock.name;
+          document.getElementById('info-ticker').innerText = gameData.currentStock.ticker;
+        }
+        document.getElementById('info-blind').style.display = 'none';
+      }
+    }
+
+    // Toggle Blind Mode
+    function toggleBlindMode() {
+      playSound('click');
+      updateInfoTexts();
+    }
+
+    // Toggle Volume Chart visibility
+    function toggleVolumeChart() {
+      playSound('click');
+      const showVolume = document.getElementById('opt-volume').checked;
+      volumeSeries.applyOptions({
+        visible: showVolume
+      });
+    }
+
+    // Toggle Candle Colors between KR & US standards
+    function toggleColorTheme() {
+      playSound('click');
+      const isGlobalColor = document.getElementById('opt-us-color').checked;
+      const upColor = isGlobalColor ? varValue('--up-color-us') : varValue('--up-color');
+      const downColor = isGlobalColor ? varValue('--down-color-us') : varValue('--down-color');
+      
+      candlestickSeries.applyOptions({
+        upColor: upColor,
+        downColor: downColor,
+        borderUpColor: upColor,
+        borderDownColor: downColor,
+        wickUpColor: upColor,
+        wickDownColor: downColor
+      });
+      
+      // Update UI button themes as well
+      const btnLong = document.getElementById('btn-long');
+      const btnShort = document.getElementById('btn-short');
+      
+      btnLong.style.backgroundColor = upColor;
+      btnShort.style.backgroundColor = downColor;
+      
+      // Refresh visible chart to update volume colors
+      if (gameData.currentStock) {
+        renderVisibleChart();
+      }
+    }
+
+    // Enable/Disable controls during bet result
+    function enableControls(enable) {
+      // Toggle buttons
+      const levButtons = document.querySelectorAll('#leverage-selector button');
+      const betButtons = document.querySelectorAll('#bet-selector button');
+      
+      levButtons.forEach(btn => btn.disabled = !enable);
+      betButtons.forEach(btn => btn.disabled = !enable);
+    }
+
+    // Process place prediction (LONG or SHORT)
+    function placeBet(prediction) {
+      if (gameData.hasBet) return;
+      gameData.hasBet = true;
+      
+      // Audio click
+      playSound('click');
+      
+      // Disables LONG/SHORT buttons
+      document.getElementById('btn-long').disabled = true;
+      document.getElementById('btn-short').disabled = true;
+      
+      enableControls(false);
+      
+      const todayBar = gameData.fullCandleData[gameData.currentIndex];
+      const nextDayIndex = gameData.currentIndex + 1;
+      
+      // Reveal next day
+      gameData.currentIndex = nextDayIndex;
+      renderVisibleChart();
+      
+      const nextBar = gameData.fullCandleData[nextDayIndex];
+      const diffPercent = ((nextBar.close - todayBar.close) / todayBar.close) * 100;
+      
+      let isSuccess = false;
+      if (prediction === 'LONG' && diffPercent > 0) isSuccess = true;
+      if (prediction === 'SHORT' && diffPercent < 0) isSuccess = true;
+      
+      // Calculate profit/loss
+      const investedAmount = gameData.balance * gameData.selectedRatio;
+      
+      // Change amount: investedAmount * (abs(percentage_change) * leverage)
+      // Percentage change converted to multiplier: (abs(diffPercent)/100)
+      const absDiff = Math.abs(diffPercent);
+      const multiplier = (absDiff / 100) * gameData.selectedLeverage;
+      
+      let balanceChange = 0;
+      if (isSuccess) {
+        balanceChange = investedAmount * multiplier;
+        gameData.balance += balanceChange;
+        gameData.streak++;
+        
+        // Save high streak
+        if (gameData.streak > gameData.highStreak) {
+          gameData.highStreak = gameData.streak;
+        }
+        
+        // Play success sound
+        playSound('success');
+        if (gameData.streak % 3 === 0) {
+          playSound('applause');
+          startConfetti();
+        }
+        
+        // Update Panel
+        showResultOverlay(true, balanceChange, todayBar.close, nextBar.close, diffPercent);
+      } else {
+        // Lose amount
+        balanceChange = investedAmount * multiplier;
+        
+        // Cap the maximum loss to the invested bet amount
+        if (balanceChange > investedAmount) {
+          balanceChange = investedAmount;
+        }
+        
+        gameData.balance -= balanceChange;
+        
+        // Handle bankruptcy protection
+        if (gameData.balance <= 0) {
+          gameData.balance = 500000; // Give a small default rescue fund
+          showToast("계좌가 파산하여 긴급 구제 금융 500,000원이 지급되었습니다!");
+        }
+        
+        gameData.streak = 0;
+        
+        // Play fail sound
+        playSound('fail');
+        showResultOverlay(false, balanceChange, todayBar.close, nextBar.close, diffPercent);
+      }
+      
+      // Update high balance
+      if (gameData.balance > gameData.highBalance) {
+        gameData.highBalance = gameData.balance;
+      }
+      
+      saveStats();
+      updateUIStats();
+    }
+
+    // Display result panel
+    function showResultOverlay(isSuccess, balanceChange, todayClose, nextClose, diffPercent) {
+      const panel = document.getElementById('result-panel');
+      const statusText = document.getElementById('result-status');
+      const detailsText = document.getElementById('result-details');
+      const payoutText = document.getElementById('result-payout');
+      
+      const stockType = gameData.currentStock.type;
+      
+      panel.style.display = 'flex';
+      
+      const changeSign = diffPercent >= 0 ? '+' : '';
+      const formattedDiff = changeSign + diffPercent.toFixed(2) + '%';
+      
+      if (isSuccess) {
+        statusText.innerText = `예측 적중! 🎉 (${gameData.streak}연승)`;
+        statusText.className = "result-status win";
+        payoutText.innerText = `+ ${formatCurrency(balanceChange, stockType)}`;
+        payoutText.className = "result-payout win";
+      } else {
+        statusText.innerText = "예측 실패 😢 (연승 종료)";
+        statusText.className = "result-status loss";
+        payoutText.innerText = `- ${formatCurrency(balanceChange, stockType)}`;
+        payoutText.className = "result-payout loss";
+      }
+      
+      detailsText.innerHTML = `
+        이전 종가: ${formatCurrency(todayClose, stockType)}<br>
+        다음 개장일 종가: ${formatCurrency(nextClose, stockType)} (${formattedDiff})
+      `;
+    }
+
+    // Next day click handler
+    function goToNextDay() {
+      playSound('click');
+      // Hide result panel
+      document.getElementById('result-panel').style.display = 'none';
+      
+      // Reset bet status
+      gameData.hasBet = false;
+      document.getElementById('btn-long').disabled = false;
+      document.getElementById('btn-short').disabled = false;
+      
+      enableControls(true);
+      
+      // If we reached the end of the data, start a new stock
+      if (gameData.currentIndex >= gameData.fullCandleData.length - 2) {
+        showToast("보유하신 차트의 마지막 날에 도달했습니다. 새로운 종목으로 이동합니다!");
+        triggerNewGame();
+      } else {
+        renderVisibleChart();
+        displayDefaultTooltip();
+      }
+    }
+
+    // Modal control
+    function closeHelp() {
+      playSound('click');
+      document.getElementById('help-modal').style.display = 'none';
+      
+      // Resume Audio context if needed
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+    
+    function openHelp() {
+      playSound('click');
+      document.getElementById('help-modal').style.display = 'flex';
+    }
+
+    // Populate Stock Preset selector options
+    function populateStockPresets() {
+      const select = document.getElementById('select-stock-preset');
+      if (!select) return;
+      select.innerHTML = '<option value="random">🎲 무작위 종목 선택</option>';
+      
+      STOCKS_POOL.forEach(stock => {
+        const option = document.createElement('option');
+        option.value = stock.ticker;
+        option.text = `${stock.name} (${stock.ticker})`;
+        // Default to Samsung Electronics
+        if (stock.ticker === '005930.KS') {
+          option.selected = true;
+        }
+        select.appendChild(option);
+      });
+    }
+
+    // Load stock when user selects from Preset dropdown
+    async function loadSelectedStock() {
+      const select = document.getElementById('select-stock-preset');
+      const ticker = select.value;
+      
+      if (ticker === 'random') {
+        triggerNewGame();
+        return;
+      }
+      
+      const stock = STOCKS_POOL.find(s => s.ticker === ticker);
+      if (stock) {
+        playSound('click');
+        gameData.currentStock = stock;
+        gameData.hasBet = false;
+        document.getElementById('result-panel').style.display = 'none';
+        document.getElementById('btn-long').disabled = false;
+        document.getElementById('btn-short').disabled = false;
+        enableControls(true);
+        updateUIStats();
+        updateInfoTexts();
+        
+        try {
+          await fetchStockData(stock.ticker);
+          const dataLength = gameData.fullCandleData.length;
+          const minStart = 35;
+          const maxStart = dataLength - 15;
+          gameData.currentIndex = Math.floor(Math.random() * (maxStart - minStart + 1)) + minStart;
+          
+          renderVisibleChart();
+          displayDefaultTooltip();
+          showToast(`종목 [${stock.name}]이(가) 선택되었습니다.`);
+        } catch (err) {
+          showToast(err.message);
+        }
+      }
+    }
+
+    // Handle custom ticker input keypress
+    function handleCustomTickerKey(e) {
+      if (e.key === 'Enter') {
+        loadCustomStock();
+      }
+    }
+
+    // Load custom stock ticker from user input
+    async function loadCustomStock() {
+      const input = document.getElementById('input-custom-ticker');
+      let ticker = input.value.trim().toUpperCase();
+      
+      if (!ticker) {
+        showToast("종목코드 또는 티커를 입력하세요.");
+        return;
+      }
+      
+      playSound('click');
+      
+      let name = ticker;
+      let type = 'US';
+      
+      // Auto formatting for 6 digits KOSPI stocks
+      if (/^\d{6}$/.test(ticker)) {
+        ticker = ticker + '.KS';
+        name = `국내주식 (${ticker})`;
+        type = 'KR';
+      }
+      
+      // Check if ticker matches something in our pre-defined pool to fetch actual Korean name
+      const matchedStock = STOCKS_POOL.find(s => s.ticker.toUpperCase() === ticker.toUpperCase() || s.ticker.replace('.KS','').replace('.KQ','') === ticker.replace('.KS','').replace('.KQ',''));
+      
+      let stock = { ticker: ticker, name: name, type: type };
+      if (matchedStock) {
+        stock = matchedStock;
+      }
+      
+      gameData.currentStock = stock;
+      gameData.hasBet = false;
+      document.getElementById('result-panel').style.display = 'none';
+      document.getElementById('btn-long').disabled = false;
+      document.getElementById('btn-short').disabled = false;
+      enableControls(true);
+      updateUIStats();
+      updateInfoTexts();
+      
+      try {
+        await fetchStockData(stock.ticker);
+        const dataLength = gameData.fullCandleData.length;
+        if (dataLength < 40) {
+          throw new Error("데이터 포인트가 부족합니다.");
+        }
+        const minStart = 35;
+        const maxStart = dataLength - 15;
+        gameData.currentIndex = Math.floor(Math.random() * (maxStart - minStart + 1)) + minStart;
+        
+        renderVisibleChart();
+        displayDefaultTooltip();
+        showToast(`종목 [${stock.name}]이(가) 로드되었습니다!`);
+      } catch (err) {
+        console.warn("Failed custom fetch, switching to simulation for custom stock:", err);
+      }
+    }
+
+    // Offline library error boundary display
+    function showOfflineLibraryError() {
+      document.body.innerHTML = `
+        <div style="background-color: #181A20; color: #EAECEF; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; padding: 2rem; text-align: center; box-sizing: border-box;">
+          <div style="font-size: 4rem; margin-bottom: 1rem;">⚠️</div>
+          <h2 style="color: #F0B90B; margin-bottom: 1rem; font-size: 1.8rem; font-family: 'Outfit', sans-serif;">차트 라이브러리 로드 실패</h2>
+          <p style="max-width: 500px; line-height: 1.6; color: #848E9C; margin-bottom: 2rem; font-size: 0.95rem;">
+            이 게임은 대화형 차트 렌더링을 위해 <strong>TradingView Lightweight Charts</strong> CDN 라이브러리를 사용합니다.<br>
+            현재 인터넷에 연결되어 있지 않거나 CDN 서버에 접속할 수 없어 라이브러리를 로드하지 못했습니다.
+          </p>
+          <div style="background-color: #0B0E11; padding: 1rem; border-radius: 8px; border: 1px solid #2B2F36; text-align: left; font-family: monospace; font-size: 0.85rem; margin-bottom: 2rem; width: 100%; max-width: 500px; box-sizing: border-box;">
+            <span style="color: #ef4444;">[오류 내용]</span> ReferenceError: LightweightCharts is not defined
+          </div>
+          <button onclick="location.reload()" style="background-color: #F0B90B; color: #0B0E11; border: none; padding: 0.75rem 2rem; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 1rem; transition: background-color 0.2s;">
+            다시 시도 (새로고침)
+          </button>
+        </div>
+      `;
+    }
+
+    // Set up click handlers for selectors
+    document.addEventListener("DOMContentLoaded", () => {
+      // Check if LightweightCharts is defined (avoids crashes when offline)
+      if (typeof LightweightCharts === 'undefined') {
+        showOfflineLibraryError();
+        return;
+      }
+
+      // Setup leverage buttons
+      const leverageContainer = document.getElementById('leverage-selector');
+      leverageContainer.addEventListener('click', (e) => {
+        if (e.target.classList.contains('toggle-btn') && !e.target.disabled) {
+          playSound('click');
+          // Update active style
+          leverageContainer.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+          e.target.classList.add('active');
+          
+          gameData.selectedLeverage = parseInt(e.target.dataset.leverage);
+          document.getElementById('leverage-display').innerText = `${gameData.selectedLeverage}배`;
+        }
+      });
+      
+      // Setup bet ratio buttons
+      const ratioContainer = document.getElementById('bet-selector');
+      ratioContainer.addEventListener('click', (e) => {
+        if (e.target.classList.contains('ratio-btn') && !e.target.disabled) {
+          playSound('click');
+          ratioContainer.querySelectorAll('.ratio-btn').forEach(b => b.classList.remove('active'));
+          e.target.classList.add('active');
+          
+          gameData.selectedRatio = parseFloat(e.target.dataset.ratio);
+          
+          const percent = gameData.selectedRatio * 100;
+          document.getElementById('bet-display').innerText = `${percent}%`;
+          
+          updateUIStats();
+        }
+      });
+
+      // Load data and trigger first game
+      loadSavedStats();
+      initChart();
+      populateStockPresets();
+      
+      // Initial delay or show help modal for first timers
+      const isFirst = localStorage.getItem('chart_master_played_before');
+      if (!isFirst) {
+        localStorage.setItem('chart_master_played_before', 'true');
+        document.getElementById('help-modal').style.display = 'flex';
+      }
+      
+      // Let's load the default selected preset (which is Samsung Electronics!)
+      loadSelectedStock();
+    });
+  </script>
+</body>
+</html>
